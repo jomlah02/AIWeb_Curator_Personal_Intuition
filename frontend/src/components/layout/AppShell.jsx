@@ -4,7 +4,7 @@ import GlobalStyles from '../../theme/GlobalStyles'
 
 const count = (n) => (n > 0 ? ` (${n})` : '')
 
-function AppShell({ activeNav, onNavigate, badges = {}, children }) {
+function AppShell({ activeNav, onNavigate, badges = {}, hideNav = false, children }) {
   const { colorMode, toggleColorMode } = useColorMode()
 
   return (
@@ -37,7 +37,7 @@ function AppShell({ activeNav, onNavigate, badges = {}, children }) {
             </Text>
           </HStack>
 
-          <HStack as="nav" aria-label="Navigasi utama" spacing={5} display={{ base: 'none', md: 'flex' }}>
+          <HStack as="nav" aria-label="Navigasi utama" spacing={5} display={hideNav ? 'none' : { base: 'none', md: 'flex' }}>
             {NAV_ITEMS.map((item) => {
               const active = activeNav === item.id
               return (
@@ -93,7 +93,7 @@ function AppShell({ activeNav, onNavigate, badges = {}, children }) {
       <Box
         as="nav"
         aria-label="Navigasi utama"
-        display={{ base: 'block', md: 'none' }}
+        display={hideNav ? 'none' : { base: 'block', md: 'none' }}
         position="fixed"
         bottom={0}
         left={0}

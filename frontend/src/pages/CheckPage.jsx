@@ -1,13 +1,18 @@
-import { Box, Flex, HStack, Text, VStack } from '@chakra-ui/react'
+import { Box, Button, Flex, HStack, Heading, Text, VStack } from '@chakra-ui/react'
 import AnswerSummary from '../components/check/AnswerSummary'
 import CheckResult from '../components/check/CheckResult'
+import KeputusanDialog from '../components/check/KeputusanDialog'
 import StepExtras from '../components/check/StepExtras'
 import StepFood from '../components/check/StepFood'
-import StepSensory from '../components/check/StepSensory'
+import StepIdentitas from '../components/check/StepIdentitas'
+import StepPertanyaan from '../components/check/StepPertanyaan'
 import StepStorage from '../components/check/StepStorage'
 import StepTime from '../components/check/StepTime'
+import TolakAturan from '../components/check/TolakAturan'
+import Disclaimer from '../components/ui/Disclaimer'
+import Label from '../components/ui/Label'
 import TextButton from '../components/ui/TextButton'
-import { CHECK_STEPS } from '../hooks/useCheckWizard'
+import { TAHAP } from '../hooks/useCheckWizard'
 import { useNow } from '../hooks/useNow'
 
 const STEP_COMPONENTS = {
@@ -19,78 +24,184 @@ const STEP_COMPONENTS = {
 
 const pad = (n) => String(n).padStart(2, '0')
 
-function CheckPage({ wizard, profile, onNewCheck, onNavigate }) {
+function Pesan({ warna, children }) {
+  return (
+    <Text fontSize="sm" color={warna} role="alert">
+      {children}
+    </Text>
+  )
+}
+
+function KotakAiGagal({ aiGagal, sibuk, onCobaLagi, onBatal }) {
+  return (
+    <Box p={4} border="1.5px dashed" borderColor="status.caution" borderRadius="label">
+      <Text textStyle="mono" color="status.caution" mb={1}>
+        Tidak bisa dinilai
+      </Text>
+      <Text fontSize="sm">{aiGagal.saran}</Text>
+      <HStack spacing={3} mt={3}>
+        {aiGagal.bisa_coba_lagi && onCobaLagi && (
+          <Button size="sm" onClick={onCobaLagi} isLoading={sibuk}>
+            Coba lagi
+          </Button>
+        )}
+        {onBatal && (
+          <Button size="sm" variant="ghost" onClick={onBatal} isDisabled={sibuk}>
+            Batalkan sesi
+          </Button>
+        )}
+      </HStack>
+    </Box>
+  )
+}
+
+function MenungguAnalisa({ wizard }) {
+  return (
+    <Label tape>
+      <Text textStyle="mono" color="fg.muted">
+        Sesi tersimpan
+      </Text>
+      <Heading as="h2" fontSize={{ base: '24px', sm: '28px' }} lineHeight="1.15" mt={2}>
+        Foto dan data penyimpanan sudah terkirim
+      </Heading>
+      <Text color="fg.muted" mt={3}>
+        Lanjutkan untuk meminta AI mengenali makanan dan komponennya.
+      </Text>
+      <Button variant="primary" size="lg" w="100%" mt={6} onClick={wizard.mulaiAnalisa} isLoading={wizard.sibuk} loadingText="Menganalisis…">
+        Mulai analisis AI →
+      </Button>
+    </Label>
+  )
+}
+
+function CheckPage({ wizard, onNewCheck, onNavigate }) {
   const now = useNow()
 
-  if (wizard.isResult && wizard.result) {
+  if (wizard.phase === 'memuat') {
+    return <Text color="fg.muted">Memuat sesi…</Text>
+  }
+
+  if (wizard.phase === 'hasil' && wizard.data) {
     return (
       <CheckResult
-        record={wizard.result}
+        hasil={wizard.data}
+        opsi={wizard.opsi}
         now={now}
-        showWasteGuidance={profile.showWasteGuidance}
         onNewCheck={onNewCheck}
         onOpenKulkas={() => onNavigate('kulkas')}
       />
     )
   }
 
-  const steps = wizard.isSensory ? [...CHECK_STEPS, 'sensory'] : CHECK_STEPS
-  const total = steps.length
-  const StepComponent = wizard.isSensory ? StepSensory : STEP_COMPONENTS[wizard.stepName]
+  if (wizard.phase === 'ditolak' && wizard.data) {
+    return <TolakAturan data={wizard.data} opsi={wizard.opsi} onNewCheck={onNewCheck} />
+  }
+
+  const total = TAHAP.length
+  const StepComponent = STEP_COMPONENTS[wizard.stepName]
+
+  const ulang = () => {
+    if (wizard.sedangBerjalan) {
+      if (!window.confirm('Batalkan sesi ini? Foto dan jawabannya akan dihapus.')) return
+      wizard.batalkanSesi()
+      return
+    }
+    onNewCheck()
+  }
 
   return (
     <VStack align="stretch" spacing={6}>
       <Box>
         <Flex align="center" justify="space-between" mb={3} minH="20px">
-          {wizard.step > 0 ? (
+          {wizard.isForm && wizard.step > 0 ? (
             <TextButton onClick={wizard.back}>← Kembali</TextButton>
           ) : (
             <Text textStyle="mono" color="fg.muted">
-              {wizard.isRecheck ? 'Cek ulang' : 'Cek baru'}
+              {wizard.isForm ? 'Cek baru' : 'Sesi berjalan'}
             </Text>
           )}
           <HStack spacing={4}>
-            {wizard.hasProgress && <TextButton onClick={onNewCheck}>Ulang dari awal</TextButton>}
+            {wizard.hasProgress && <TextButton onClick={ulang}>Ulang dari awal</TextButton>}
             <Text fontFamily="mono" fontSize="xs" color="fg">
-              {pad(wizard.step + 1)}/{pad(total)}
+              {pad(wizard.tahapAktif + 1)}/{pad(total)}
             </Text>
           </HStack>
         </Flex>
-        <HStack spacing={1} aria-label={`Langkah ${wizard.step + 1} dari ${total}`} role="img">
-          {steps.map((step, index) => (
+        <HStack spacing={1} aria-label={`Langkah ${wizard.tahapAktif + 1} dari ${total}`} role="img">
+          {TAHAP.map((tahap, index) => (
             <Box
-              key={step}
+              key={tahap}
               flex="1"
               h="4px"
-              bg={index <= wizard.step ? 'fg' : 'border.soft'}
+              bg={index <= wizard.tahapAktif ? 'fg' : 'border.soft'}
               transition="background-color 0.25s ease"
             />
           ))}
         </HStack>
       </Box>
 
-      <AnswerSummary
-        answers={wizard.answers}
-        currentStep={wizard.step}
-        onEdit={wizard.goTo}
-        now={now}
-      />
+      {wizard.isForm && (
+        <AnswerSummary answers={wizard.answers} currentStep={wizard.step} onEdit={wizard.goTo} now={now} />
+      )}
 
-      <Box key={wizard.step} animation="stepIn 0.26s ease-out both">
-        <StepComponent
-          answers={wizard.answers}
-          update={wizard.update}
-          next={wizard.next}
-          advance={wizard.advance}
-          submit={wizard.submit}
-          submitting={wizard.submitting}
-          submitError={wizard.submitError}
-          finish={wizard.finish}
-          analysis={wizard.analysis}
-          analysisNotice={wizard.analysisNotice}
-          now={now}
+      {wizard.info && <Pesan warna="fg.muted">{wizard.info}</Pesan>}
+
+      {wizard.aiGagal && (
+        <KotakAiGagal
+          aiGagal={wizard.aiGagal}
+          sibuk={wizard.sibuk}
+          onCobaLagi={wizard.phase === 'analisa' ? wizard.mulaiAnalisa : null}
+          onBatal={wizard.sesiId ? wizard.batalkanSesi : null}
         />
+      )}
+
+      <Box key={`${wizard.phase}-${wizard.step}`} animation="stepIn 0.26s ease-out both">
+        {wizard.isForm && (
+          <StepComponent
+            answers={wizard.answers}
+            update={wizard.update}
+            next={wizard.next}
+            advance={wizard.advance}
+            submit={wizard.kirimInput}
+            sibuk={wizard.sibuk}
+            tanyaPanas={wizard.tanyaPanas}
+            jawabPanas={wizard.jawabPanas}
+            batalTanyaPanas={wizard.batalTanyaPanas}
+            now={now}
+          />
+        )}
+
+        {wizard.phase === 'analisa' && <MenungguAnalisa wizard={wizard} />}
+
+        {wizard.phase === 'identitas' && wizard.data && (
+          <StepIdentitas
+            key={`${wizard.data.nama_makanan}-${wizard.data.sisa_koreksi}`}
+            data={wizard.data}
+            opsi={wizard.opsi}
+            sibuk={wizard.sibuk}
+            onKoreksi={wizard.koreksi}
+            onKonfirmasi={wizard.konfirmasi}
+          />
+        )}
+
+        {wizard.phase === 'keputusan' && wizard.data && (
+          <KeputusanDialog data={wizard.data} opsi={wizard.opsi} sibuk={wizard.sibuk} onPilih={wizard.putuskan} />
+        )}
+
+        {wizard.phase === 'pertanyaan' && wizard.data && (
+          <StepPertanyaan
+            key={wizard.data.sesi_id}
+            data={wizard.data}
+            opsi={wizard.opsi}
+            sibuk={wizard.sibuk}
+            onKirim={wizard.kirimJawaban}
+          />
+        )}
       </Box>
+
+      {wizard.galat && <Pesan warna="status.danger">{wizard.galat}</Pesan>}
+
+      <Disclaimer />
     </VStack>
   )
 }

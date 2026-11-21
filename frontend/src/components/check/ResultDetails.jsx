@@ -24,20 +24,31 @@ export function ActionList({ actions }) {
   )
 }
 
-export function WasteTip({ children }) {
+export function WasteTip({ judul = 'Biar tidak terbuang', children }) {
   return (
     <Box borderLeft="3px solid" borderColor="brand" borderRadius={0} pl={4} py={1}>
       <Text textStyle="mono" fontSize="10px" color="brand" mb={1}>
-        Biar tidak terbuang
+        {judul}
       </Text>
-      <Text fontFamily="heading" fontStyle="italic" fontSize="md" color="fg.muted" lineHeight="1.5">
+      <Box fontFamily="heading" fontStyle="italic" fontSize="md" color="fg.muted" lineHeight="1.5">
         {children}
-      </Text>
+      </Box>
     </Box>
   )
 }
 
-export function WhyDetails({ record }) {
+export function Bagian({ judul, children }) {
+  return (
+    <Box>
+      <Text textStyle="mono" color="fg.muted" mb={1}>
+        {judul}
+      </Text>
+      {children}
+    </Box>
+  )
+}
+
+export function DetailLipat({ judulBuka = '+ Kenapa begini?', judulTutup = '− Tutup penjelasan', children }) {
   const [open, setOpen] = useState(false)
   return (
     <Box>
@@ -50,29 +61,11 @@ export function WhyDetails({ record }) {
         color="fg.muted"
         _hover={{ color: 'fg' }}
       >
-        {open ? '− Tutup penjelasan' : '+ Kenapa begini?'}
+        {open ? judulTutup : judulBuka}
       </Box>
       <Collapse in={open} animateOpacity>
-        <VStack align="stretch" spacing={3} mt={3} fontSize="sm" color="fg.muted">
-          {record.factors?.time && (
-            <Box>
-              <Text fontWeight={600} color="fg">Waktu dan tempat simpan</Text>
-              <Text>{record.factors.time}</Text>
-            </Box>
-          )}
-          {record.factors?.sensory && (
-            <Box>
-              <Text fontWeight={600} color="fg">Bau dan tampilan</Text>
-              <Text>{record.factors.sensory}</Text>
-            </Box>
-          )}
-          <Box>
-            <Text fontWeight={600} color="fg">Alasannya</Text>
-            <Text>{record.reasoning}</Text>
-          </Box>
-          <Text fontSize="xs" color="fg.subtle">
-            Ini panduan umum, bukan hasil lab. Kalau masih ragu, jangan dimakan.
-          </Text>
+        <VStack align="stretch" spacing={4} mt={3} fontSize="sm" color="fg.muted">
+          {children}
         </VStack>
       </Collapse>
     </Box>

@@ -1,34 +1,16 @@
 import { useState } from 'react'
-import { Box, Button, Flex, Heading, HStack, Input, Switch, Text, VStack, useColorMode } from '@chakra-ui/react'
+import { Box, Button, Flex, Heading, Switch, Text, VStack, useColorMode } from '@chakra-ui/react'
 import Label from '../components/ui/Label'
+import LabelRows from '../components/ui/LabelRows'
 
-function SettingRow({ id, title, description, isChecked, onChange, first }) {
-  return (
-    <Flex
-      as="label"
-      htmlFor={id}
-      align="center"
-      justify="space-between"
-      gap={4}
-      py={4}
-      cursor="pointer"
-      borderTop={first ? 'none' : '1px dashed'}
-      borderColor="border.soft"
-    >
-      <Box>
-        <Text fontWeight={600}>{title}</Text>
-        <Text fontSize="sm" color="fg.muted" mt={0.5}>
-          {description}
-        </Text>
-      </Box>
-      <Switch id={id} isChecked={isChecked} onChange={onChange} />
-    </Flex>
-  )
-}
-
-function ProfilePage({ profile, updateProfile, kulkas }) {
+function ProfilePage({ user, jumlahHasil, onKeluar }) {
   const { colorMode, toggleColorMode } = useColorMode()
-  const [confirmReset, setConfirmReset] = useState(false)
+  const [keluar, setKeluar] = useState(false)
+
+  const handleKeluar = async () => {
+    setKeluar(true)
+    await onKeluar()
+  }
 
   return (
     <VStack align="stretch" spacing={9}>
@@ -37,16 +19,14 @@ function ProfilePage({ profile, updateProfile, kulkas }) {
       </Heading>
 
       <Box>
-        <Text as="label" htmlFor="display-name" textStyle="mono" color="fg.muted">
-          Nama panggilan
+        <Text textStyle="mono" color="fg.muted" mb={3}>
+          Akun
         </Text>
-        <Input
-          id="display-name"
-          size="lg"
-          mt={2}
-          value={profile.displayName}
-          onChange={(e) => updateProfile('displayName', e.target.value)}
-          onBlur={(e) => !e.target.value.trim() && updateProfile('displayName', 'Pengguna CuPI')}
+        <LabelRows
+          rows={[
+            ['Nama', user.name],
+            ['Email', user.email],
+          ]}
         />
       </Box>
 
@@ -54,28 +34,15 @@ function ProfilePage({ profile, updateProfile, kulkas }) {
         <Text textStyle="mono" color="fg.muted" mb={1}>
           Pengaturan
         </Text>
-        <SettingRow
-          first
-          id="dark-mode"
-          title="Mode gelap"
-          description="Lebih nyaman dipakai malam hari."
-          isChecked={colorMode === 'dark'}
-          onChange={toggleColorMode}
-        />
-        <SettingRow
-          id="strict-room"
-          title="Batas suhu ruang ketat"
-          description="Pakai batas 2 jam untuk makanan di meja. Disarankan tetap nyala."
-          isChecked={profile.strictRoomTempAlert}
-          onChange={() => updateProfile('strictRoomTempAlert', !profile.strictRoomTempAlert)}
-        />
-        <SettingRow
-          id="waste-tips"
-          title="Tips biar tidak terbuang"
-          description="Catatan kecil di hasil cek."
-          isChecked={profile.showWasteGuidance}
-          onChange={() => updateProfile('showWasteGuidance', !profile.showWasteGuidance)}
-        />
+        <Flex as="label" htmlFor="dark-mode" align="center" justify="space-between" gap={4} py={4} cursor="pointer">
+          <Box>
+            <Text fontWeight={600}>Mode gelap</Text>
+            <Text fontSize="sm" color="fg.muted" mt={0.5}>
+              Lebih nyaman dipakai malam hari.
+            </Text>
+          </Box>
+          <Switch id="dark-mode" isChecked={colorMode === 'dark'} onChange={toggleColorMode} />
+        </Flex>
       </Box>
 
       <Box>
@@ -83,24 +50,12 @@ function ProfilePage({ profile, updateProfile, kulkas }) {
           Data
         </Text>
         <Text color="fg.muted">
-          {kulkas.items.length} makanan tersimpan, hanya di browser ini. Tidak dikirim ke mana pun.
+          {jumlahHasil} hasil tersimpan di akunmu. Foto hanya dikirim ke Google Gemini untuk dianalisis, disimpan
+          privat di server, dan ikut terhapus saat sesinya dihapus.
         </Text>
-        {confirmReset ? (
-          <HStack mt={4} spacing={3}>
-            <Button variant="danger" size="sm" onClick={() => { kulkas.clearAll(); setConfirmReset(false) }}>
-              Ya, hapus semua
-            </Button>
-            <Button variant="ghost" size="sm" onClick={() => setConfirmReset(false)}>
-              Batal
-            </Button>
-          </HStack>
-        ) : (
-          kulkas.items.length > 0 && (
-            <Button size="sm" mt={4} onClick={() => setConfirmReset(true)}>
-              Hapus semua data
-            </Button>
-          )
-        )}
+        <Button size="sm" mt={4} onClick={handleKeluar} isLoading={keluar}>
+          Keluar
+        </Button>
       </Box>
 
       <Label tape tapeAt="20%" tilt={0.6}>
@@ -108,11 +63,11 @@ function ProfilePage({ profile, updateProfile, kulkas }) {
           Tentang CuPI
         </Text>
         <Text fontFamily="heading" fontSize="lg" lineHeight="1.5">
-          CuPI menilai makanan dari kapan dimasak dan di mana disimpan, ditambah bau dan tampilannya.
-          Batas waktunya mengikuti &ldquo;aturan 2 jam&rdquo; dari pedoman keamanan pangan WHO dan USDA.
+          CuPI memperkirakan kondisi makanan dari foto, cara simpan, dan batas waktu dari referensi USDA, WHO, dan
+          Food Standards Scotland, lalu digabung dengan pengamatan inderamu.
         </Text>
         <Text fontSize="sm" color="fg.muted" mt={3}>
-          Ini panduan, bukan hasil lab. Kalau masih ragu, jangan dimakan.
+          Ini estimasi, bukan vonis keamanan dan bukan pengganti uji laboratorium.
         </Text>
       </Label>
     </VStack>

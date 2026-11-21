@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Box, Button, Flex, Image, Text } from '@chakra-ui/react'
-import { downscaleImage } from '../../lib/image'
+import { MAKS_UKURAN_FOTO, TIPE_FOTO, kompresFoto } from '../../lib/image'
 
 function PhotoUpload({ answers, update, onPhotoChange }) {
   const fileInputRef = useRef(null)
@@ -10,15 +10,20 @@ function PhotoUpload({ answers, update, onPhotoChange }) {
   const handleFile = async (file) => {
     setError('')
     if (!file) return
-    if (!file.type.startsWith('image/')) {
-      setError('Itu bukan gambar. Pilih foto JPG, PNG, atau WEBP.')
+    if (!TIPE_FOTO.includes(file.type)) {
+      setError('Pilih foto berformat JPG, PNG, atau WEBP.')
       return
     }
     setLoading(true)
     try {
-      const imagePreview = await downscaleImage(file)
-      update({ photoFile: file, imagePreview })
-      onPhotoChange?.()
+      const photoFile = await kompresFoto(file)
+      if (photoFile.size > MAKS_UKURAN_FOTO) {
+        setError('Ukuran foto masih lebih dari 5 MB. Coba foto lain.')
+        return
+      }
+      if (answers.imagePreview) URL.revokeObjectURL(answers.imagePreview)
+      update({ photoFile, imagePreview: URL.createObjectURL(photoFile) })
+      if (onPhotoChange) onPhotoChange()
     } catch {
       setError('Fotonya gagal dibuka. Coba foto lain.')
     } finally {
@@ -27,8 +32,9 @@ function PhotoUpload({ answers, update, onPhotoChange }) {
   }
 
   const removePhoto = () => {
+    if (answers.imagePreview) URL.revokeObjectURL(answers.imagePreview)
     update({ photoFile: null, imagePreview: null })
-    onPhotoChange?.()
+    if (onPhotoChange) onPhotoChange()
     if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
@@ -37,9 +43,9 @@ function PhotoUpload({ answers, update, onPhotoChange }) {
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/*"
+        accept="image/jpeg,image/png,image/webp"
         hidden
-        onChange={(e) => handleFile(e.target.files?.[0])}
+        onChange={(e) => handleFile(e.target.files && e.target.files[0])}
       />
 
       {answers.imagePreview ? (
@@ -55,7 +61,7 @@ function PhotoUpload({ answers, update, onPhotoChange }) {
         <Flex
           as="button"
           type="button"
-          onClick={() => fileInputRef.current?.click()}
+          onClick={() => fileInputRef.current && fileInputRef.current.click()}
           w="100%"
           direction="column"
           align="center"
@@ -68,8 +74,8 @@ function PhotoUpload({ answers, update, onPhotoChange }) {
           color="fg.muted"
           _hover={{ bg: 'bg.surface', color: 'fg' }}
         >
-          <Text textStyle="mono">{loading ? 'Membuka foto…' : '+ Tambah foto'}</Text>
-          <Text fontSize="sm" color="fg.subtle">dari kamera atau galeri</Text>
+          <Text textStyle="mono">{loading ? 'Memproses foto…' : '+ Tambah foto'}</Text>
+          <Text fontSize="sm" color="fg.subtle">dari kamera atau galeri, JPG/PNG/WEBP</Text>
         </Flex>
       )}
       {error && (

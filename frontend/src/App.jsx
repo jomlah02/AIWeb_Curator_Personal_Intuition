@@ -1,49 +1,38 @@
 import { useState } from 'react'
+import { Text } from '@chakra-ui/react'
 import AppShell from './components/layout/AppShell'
-import HomePage from './pages/HomePage'
+import AuthPage from './pages/AuthPage'
 import CheckPage from './pages/CheckPage'
+import HomePage from './pages/HomePage'
 import KulkasPage from './pages/KulkasPage'
 import ProfilePage from './pages/ProfilePage'
+import { useAuth } from './hooks/useAuth'
 import { useCheckWizard } from './hooks/useCheckWizard'
-import { useKulkas } from './hooks/useKulkas'
-import { useProfile } from './hooks/useProfile'
+import { useRiwayat } from './hooks/useRiwayat'
 
-function App() {
+function AppMasuk({ user, onKeluar }) {
   const [activeNav, setActiveNav] = useState('home')
-
-  // state taruh di sini biar ga ilang pas pindah tab
-  const { profile, updateProfile } = useProfile()
-  const kulkas = useKulkas()
-  const wizard = useCheckWizard({ profile, onSave: kulkas.saveItem })
+  const riwayat = useRiwayat()
+  const wizard = useCheckWizard({ onSelesai: riwayat.muatUlang })
 
   const navigate = (id) => {
-    if (id === 'check' && wizard.isResult) wizard.reset()
+    if (id === 'check' && (wizard.isResult || wizard.phase === 'ditolak')) wizard.reset()
     setActiveNav(id)
     window.scrollTo({ top: 0 })
   }
 
   const startNewCheck = () => {
-    wizard.reset()
-    setActiveNav('check')
-    window.scrollTo({ top: 0 })
-  }
-
-  const recheck = (item) => {
-    wizard.startRecheck(item)
+    if (!wizard.sedangBerjalan) wizard.reset()
     setActiveNav('check')
     window.scrollTo({ top: 0 })
   }
 
   return (
-    <AppShell
-      activeNav={activeNav}
-      onNavigate={navigate}
-      badges={{ kulkas: kulkas.active.length }}
-    >
+    <AppShell activeNav={activeNav} onNavigate={navigate} badges={{ kulkas: riwayat.items.length }}>
       {activeNav === 'home' && (
         <HomePage
-          profile={profile}
-          kulkas={kulkas}
+          user={user}
+          riwayat={riwayat}
           wizardInProgress={wizard.hasProgress && !wizard.isResult}
           onNewCheck={startNewCheck}
           onContinueCheck={() => navigate('check')}
@@ -51,24 +40,37 @@ function App() {
         />
       )}
 
-      {activeNav === 'check' && (
-        <CheckPage
-          wizard={wizard}
-          profile={profile}
-          onNewCheck={startNewCheck}
-          onNavigate={navigate}
-        />
-      )}
+      {activeNav === 'check' && <CheckPage wizard={wizard} onNewCheck={startNewCheck} onNavigate={navigate} />}
 
-      {activeNav === 'kulkas' && (
-        <KulkasPage kulkas={kulkas} onNewCheck={startNewCheck} onRecheck={recheck} />
-      )}
+      {activeNav === 'kulkas' && <KulkasPage riwayat={riwayat} opsi={wizard.opsi} onNewCheck={startNewCheck} />}
 
       {activeNav === 'profile' && (
-        <ProfilePage profile={profile} updateProfile={updateProfile} kulkas={kulkas} />
+        <ProfilePage user={user} jumlahHasil={riwayat.items.length} onKeluar={onKeluar} />
       )}
     </AppShell>
   )
+}
+
+function App() {
+  const auth = useAuth()
+
+  if (auth.memuat) {
+    return (
+      <AppShell hideNav activeNav="" onNavigate={() => {}}>
+        <Text color="fg.muted">Memuat…</Text>
+      </AppShell>
+    )
+  }
+
+  if (!auth.user) {
+    return (
+      <AppShell hideNav activeNav="" onNavigate={() => {}}>
+        <AuthPage onMasuk={auth.masuk} onDaftar={auth.daftar} />
+      </AppShell>
+    )
+  }
+
+  return <AppMasuk key={auth.user.id} user={auth.user} onKeluar={auth.keluar} />
 }
 
 export default App

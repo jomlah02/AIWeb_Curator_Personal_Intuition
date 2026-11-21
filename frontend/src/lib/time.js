@@ -1,4 +1,5 @@
 export const HOUR = 60 * 60 * 1000
+export const MINUTE = 60 * 1000
 const DAY = 24 * HOUR
 
 const timeFmt = (ms) =>
@@ -15,6 +16,10 @@ export function formatDuration(hours) {
   if (hours < 10) return `${String(Math.round(hours * 2) / 2).replace('.', ',')} jam`
   if (hours < 48) return `${Math.round(hours)} jam`
   return `${Math.round(hours / 24)} hari`
+}
+
+export function formatMenit(menit) {
+  return formatDuration(menit / 60)
 }
 
 export function formatMoment(ms, now) {
@@ -51,7 +56,6 @@ export const COOKED_TIME_LABELS = {
   yesterday_evening: 'Kemarin malam',
   two_days: '2 hari lalu',
   custom: 'Tahu jam pastinya',
-  given: 'Pemberian',
 }
 
 export function getCookedTimeOptions(now) {
@@ -66,8 +70,11 @@ export function getCookedTimeOptions(now) {
     { id: 'yesterday_evening', value: at(-1, 19) },
     { id: 'two_days', value: at(-2, 12) },
   ].map((option) => ({ ...option, label: COOKED_TIME_LABELS[option.id] }))
-  // jam yg belum lewat ga usah muncul
   return options.filter((o) => o.id === 'just_now' || o.value < now - HOUR)
+}
+
+export function menitSejak(ms, now) {
+  return Math.max(1, Math.round((now - ms) / MINUTE))
 }
 
 export function toLocalInputValue(ms) {

@@ -30,7 +30,7 @@ function StepTime({ answers, update, advance, next, now }) {
       return
     }
     if ((now - ms) / HOUR > MAX_AGE_HOURS) {
-      setError('Lebih dari 4 bulan lalu? Sebaiknya jangan dimakan.')
+      setError('Waktu simpan lebih dari 4 bulan tidak bisa dinilai di sini.')
       return
     }
     next()
@@ -40,7 +40,7 @@ function StepTime({ answers, update, advance, next, now }) {
     <Box>
       <StepHeader
         title="Kapan dimasak atau dibeli?"
-        subtitle="Kira-kira saja, sudah dibedakan berdasarkan cakupan."
+        subtitle="Kira-kira saja. Kalau tidak tahu pasti, pilih perkiraan yang paling lama."
       />
 
       <SimpleGrid columns={2} spacing={2}>
@@ -92,15 +92,6 @@ function StepTime({ answers, update, advance, next, now }) {
             </Button>
           </Box>
         </Collapse>
-        <OptionCard
-          title="Pemberian"
-          description="Misalnya dari acara, atau dikasih orang"
-          selected={answers.cookedChoice === 'given'}
-          onClick={() => {
-            setShowCustom(false)
-            advance({ cookedAt: null, cookedChoice: 'given' })
-          }}
-        />
       </VStack>
     </Box>
   )

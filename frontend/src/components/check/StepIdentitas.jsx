@@ -1,0 +1,137 @@
+import { useState } from 'react'
+import { Box, Button, Collapse, Flex, Heading, Input, Text, VStack } from '@chakra-ui/react'
+import { labelOpsi } from '../../constants/food'
+import Chip from '../ui/Chip'
+import Label from '../ui/Label'
+import TextButton from '../ui/TextButton'
+import StepHeader from './StepHeader'
+
+function PilihanAtribut({ judul, pilihan, terpilih, onPilih }) {
+  return (
+    <Box mt={3}>
+      <Text fontFamily="mono" fontSize="11px" color="fg.subtle" textTransform="uppercase" letterSpacing="0.08em" mb={2}>
+        {judul}
+      </Text>
+      <Flex wrap="wrap" gap={2}>
+        {pilihan.map((opsi) => (
+          <Chip key={opsi.kode} selected={terpilih === opsi.kode} onClick={() => onPilih(opsi.kode)} title={opsi.definisi}>
+            {opsi.label}
+          </Chip>
+        ))}
+      </Flex>
+    </Box>
+  )
+}
+
+function StepIdentitas({ data, opsi, sibuk, onKoreksi, onKonfirmasi }) {
+  const [komponen, setKomponen] = useState(data.komponen)
+  const [bukaKoreksi, setBukaKoreksi] = useState(false)
+  const [namaKoreksi, setNamaKoreksi] = useState('')
+
+  const ubah = (indeks, patch) =>
+    setKomponen((prev) => prev.map((item, i) => (i === indeks ? { ...item, ...patch } : item)))
+
+  const kirimKoreksi = () => {
+    if (namaKoreksi.trim().length < 2) return
+    onKoreksi(namaKoreksi.trim())
+  }
+
+  return (
+    <Box>
+      <Label tape mb={6}>
+        <Text textStyle="mono" color="fg.muted">
+          Hasil analisis AI
+        </Text>
+        <Heading as="h2" fontSize={{ base: '24px', sm: '28px' }} lineHeight="1.15" mt={2}>
+          {data.nama_makanan}
+        </Heading>
+        <Text fontFamily="mono" fontSize="12px" color="fg.subtle" mt={2}>
+          Perkiraan porsi untuk {data.porsi_orang} orang
+        </Text>
+        {data.kondisi_visual && (
+          <Text mt={3} color="fg.muted">
+            {data.kondisi_visual}
+          </Text>
+        )}
+        {data.ketidaksesuaian_data && data.ketidaksesuaian_data.length > 0 && (
+          <Box mt={4} pt={3} borderTop="1.5px dashed" borderColor="border.soft">
+            <Text fontFamily="mono" fontSize="11px" color="status.caution" textTransform="uppercase" letterSpacing="0.08em">
+              Tidak sesuai dengan datamu
+            </Text>
+            <VStack as="ul" align="stretch" spacing={1} mt={2} pl={4}>
+              {data.ketidaksesuaian_data.map((teks) => (
+                <Text as="li" key={teks} fontSize="sm" color="fg.muted">
+                  {teks}
+                </Text>
+              ))}
+            </VStack>
+          </Box>
+        )}
+      </Label>
+
+      <StepHeader
+        title="Benar ini makanannya?"
+        subtitle="Periksa komponen yang dikenali AI. Kamu bisa mengubah kondisi dan cara masaknya."
+      />
+
+      <VStack align="stretch" spacing={4}>
+        {komponen.map((item, indeks) => (
+          <Box key={`${item.nama}-${indeks}`} p={4} border="1.5px solid" borderColor="border.soft" borderRadius="label" bg="bg.surface">
+            <Text fontFamily="heading" fontSize="xl" fontWeight={600}>
+              {labelOpsi(opsi, 'nama', item.nama)}
+            </Text>
+            <PilihanAtribut
+              judul="Kondisi"
+              pilihan={opsi ? opsi.kondisi : []}
+              terpilih={item.kondisi}
+              onPilih={(kode) => ubah(indeks, { kondisi: kode })}
+            />
+            <PilihanAtribut
+              judul="Cara masak"
+              pilihan={opsi ? opsi.teknik : []}
+              terpilih={item.teknik}
+              onPilih={(kode) => ubah(indeks, { teknik: kode })}
+            />
+          </Box>
+        ))}
+      </VStack>
+
+      <Box mt={6}>
+        {data.sisa_koreksi > 0 ? (
+          <TextButton onClick={() => setBukaKoreksi((v) => !v)} aria-expanded={bukaKoreksi}>
+            {bukaKoreksi ? '− Tutup koreksi' : `+ Bukan ini makanannya? Koreksi (sisa ${data.sisa_koreksi})`}
+          </TextButton>
+        ) : (
+          <Text fontSize="sm" color="fg.muted">
+            Batas koreksi identitas sudah habis.
+          </Text>
+        )}
+        <Collapse in={bukaKoreksi && data.sisa_koreksi > 0} animateOpacity>
+          <Box pt={3}>
+            <Input
+              size="lg"
+              value={namaKoreksi}
+              onChange={(e) => setNamaKoreksi(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && kirimKoreksi()}
+              placeholder="tulis nama makanan yang benar"
+              aria-label="Nama makanan yang benar"
+              maxLength={100}
+            />
+            <Button mt={3} onClick={kirimKoreksi} isLoading={sibuk} isDisabled={namaKoreksi.trim().length < 2} loadingText="Menganalisis ulang…">
+              Analisis ulang dengan nama ini
+            </Button>
+          </Box>
+        </Collapse>
+      </Box>
+
+      <Button variant="primary" size="lg" w="100%" mt={8} onClick={() => onKonfirmasi(komponen)} isLoading={sibuk} loadingText="Memeriksa aturan…">
+        Konfirmasi dan periksa aturan →
+      </Button>
+      <Text fontSize="xs" color="fg.subtle" mt={3}>
+        Lolos pemeriksaan aturan hanya berarti kamu bisa lanjut ke pertanyaan, bukan berarti makanan pasti bisa dimakan.
+      </Text>
+    </Box>
+  )
+}
+
+export default StepIdentitas

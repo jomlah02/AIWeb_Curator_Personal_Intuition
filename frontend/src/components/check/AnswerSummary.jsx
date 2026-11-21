@@ -1,32 +1,17 @@
 import { Box, Flex, Text } from '@chakra-ui/react'
-import { getPreRoom, getStorage } from '../../constants/food'
+import { getSuhu, getTempat } from '../../constants/food'
 import { CHECK_STEPS, isStepAnswered } from '../../hooks/useCheckWizard'
 import { formatAgo } from '../../lib/time'
 
-const SENSORY_LABELS = {
-  normal: 'bau normal',
-  unchecked: 'belum dicium',
-  flags: 'ada yang aneh',
-}
-
 function labelFor(step, answers, now) {
-  switch (step) {
-    case 'food':
-      return answers.foodName.trim() || (answers.imagePreview ? 'foto makanan' : '')
-    case 'sensory':
-      return SENSORY_LABELS[answers.sensory]
-    case 'time':
-      return answers.cookedChoice === 'given'
-        ? 'pemberian'
-        : `masak ${formatAgo(answers.cookedAt, now)}`
-    case 'storage': {
-      const pre = getPreRoom(answers.preRoom)
-      const storage = getStorage(answers.storageId).label.toLowerCase()
-      return pre ? `${storage}, ${pre.label.toLowerCase()} di luar` : storage
-    }
-    default:
-      return ''
+  if (step === 'food') return answers.foodName.trim() || 'foto makanan'
+  if (step === 'time') return `masak ${formatAgo(answers.cookedAt, now)}`
+  if (step === 'storage') {
+    const suhu = getSuhu(answers.suhu)
+    const tempat = getTempat(answers.tempatSimpan)
+    return `${suhu ? suhu.label.toLowerCase() : ''}, ${tempat ? tempat.label.toLowerCase() : ''}`
   }
+  return ''
 }
 
 function AnswerSummary({ answers, currentStep, onEdit, now }) {
