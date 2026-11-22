@@ -96,6 +96,21 @@ class HasilTest extends TestCase
         $this->assertNull(HasilAkhir::find($hasilId)->ingatkan_pada);
     }
 
+    public function test_pengingat_dengan_zona_waktu_disimpan_benar(): void
+    {
+        [$user, $token] = $this->buatPengguna();
+        $hasilId = $this->buatHasil($token);
+
+        $masaDepan = now()->addDays(2)->startOfMinute();
+        $waktuWib = $masaDepan->copy()->setTimezone('Asia/Jakarta')->toIso8601String();
+
+        $this->denganToken($token)->patchJson('/api/hasil/'.$hasilId.'/pengingat', [
+            'ingatkan_pada' => $waktuWib,
+        ])->assertOk();
+
+        $this->assertTrue(HasilAkhir::find($hasilId)->ingatkan_pada->equalTo($masaDepan));
+    }
+
     public function test_penghapusan_hasil_berhasil(): void
     {
         [$user, $token] = $this->buatPengguna();

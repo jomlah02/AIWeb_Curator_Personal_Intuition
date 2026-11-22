@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\HasilService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 
 class HasilController extends Controller
 {
@@ -58,7 +59,12 @@ class HasilController extends Controller
             'ingatkan_pada.after' => 'Waktu pengingat harus di masa mendatang.',
         ]);
 
-        $hasil->update(['ingatkan_pada' => $data['ingatkan_pada']]);
+        $waktu = null;
+        if ($data['ingatkan_pada'] !== null) {
+            $waktu = Carbon::parse($data['ingatkan_pada'])->setTimezone(config('app.timezone'));
+        }
+
+        $hasil->update(['ingatkan_pada' => $waktu]);
 
         return $this->respon('berhasil', 'Pengingat disimpan.', $this->hasilService->formatDetail($hasil->fresh()));
     }
