@@ -95,6 +95,10 @@ class AturanService
             return $batas;
         }
 
+        if ($batas > config('cupi.batas_suhu_ruang_umum_menit')) {
+            return $batas;
+        }
+
         return min($batas, config('cupi.batas_ruang_lingkungan_panas_menit'));
     }
 

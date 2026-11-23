@@ -594,6 +594,6 @@ class SesiTest extends TestCase
             ->assertJsonCount(5, 'data.kondisi')
             ->assertJsonCount(7, 'data.teknik')
             ->assertJsonCount(4, 'data.suhu')
-            ->assertJsonCount(24, 'data.nama');
+            ->assertJsonCount(21, 'data.nama');
     }
 }

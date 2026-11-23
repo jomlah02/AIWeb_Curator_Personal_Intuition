@@ -159,8 +159,10 @@ Algoritma `hasil_cek` (disetujui pemilik proyek):
 1. Cari baris `aturan_komponen` dengan `nama`, `kondisi`, `teknik`, dan `suhu` yang sama.
 2. Jika tidak ada (selalu terjadi untuk `freezer` dan `panas`), pakai baris `aturan_global_suhu` untuk suhu tersebut.
 3. Jika `batas_menit` kosong (`NULL`), hasilnya `tanpa_aturan`.
-4. Jika suhu `ruang` dan `suhu_angka` di atas 32°C, batas diperketat menjadi paling lama 60 menit.
+4. Jika suhu `ruang`, `suhu_angka` di atas 32°C, dan batasnya aturan makanan mudah rusak (paling lama 120 menit), batas diperketat menjadi 60 menit. Makanan yang batasnya lebih panjang, misalnya kue kering, tidak ikut diperketat.
 5. `waktu_menit > batas_menit` berarti `melewati_batas`, selain itu `lolos`.
+
+Nama komponen (`opsi_atribut` jenis `nama`) hanya berisi **jenis bahan**: `nasi`, `mi`, `bihun`, `bubur`, `roti`, `kue`, `telur`, `ikan`, `ayam`, `daging_sapi`, `udang`, `cumi`, `tahu`, `tempe`, `sayur`, `buah`, `kuah`, `santan`, `sambal`, `susu_olahan`, `lainnya`. Kering atau basah diisi di `kondisi`, cara masak di `teknik`. Contoh: nastar = `kue` + `kering` + `panggang`; ayam mentah = `ayam` + `tanpa_teknik`.
 
 Data dari seeder:
 
@@ -172,6 +174,13 @@ Data dari seeder:
 | Global `panas` | tidak ada batas (`NULL`) | USDA FSIS: jaga pada 60°C atau lebih |
 | `nasi` dan `bubur`, semua kondisi dan teknik, `dingin` | 1440 menit (24 jam) | Food Standards Scotland, Rice |
 | `telur` + `rebus`, semua kondisi, `dingin` | 10080 menit (1 minggu) | FoodSafety.gov, Cold Food Storage Chart |
+| `ayam`, `daging_sapi`, `ikan`, `cumi` + `tanpa_teknik`, `dingin` | 1440 menit (1 hari) | FoodSafety.gov, Cold Food Storage Chart |
+| `udang` + `tanpa_teknik`, `dingin` | 4320 menit (3 hari) | FoodSafety.gov, Cold Food Storage Chart |
+| `telur` + `tanpa_teknik`, `dingin` | 2880 menit (2 hari) | FoodSafety.gov, Cold Food Storage Chart |
+| `kue` + `kering` + `panggang`, `ruang` dan `dingin` | 86400 menit (2 bulan) | USDA FoodKeeper |
+| `roti` + `kering` + `panggang`, `ruang` | 4320 menit (3 hari) | USDA FoodKeeper |
+
+Jika sumber memberi rentang, sistem memakai angka terkecil. Jika satu bahan punya beberapa angka (daging giling 1–2 hari, potongan utuh 3–5 hari), sistem memakai yang paling hati-hati.
 
 Sumber referensi (tanggal akses 2026-11-28, status `draf`):
 
@@ -179,12 +188,15 @@ Sumber referensi (tanggal akses 2026-11-28, status `draf`):
 2. FoodSafety.gov, *Cold Food Storage Chart*: https://www.foodsafety.gov/food-safety-charts/cold-food-storage-charts
 3. Food Standards Scotland, *Food storage: Rice*: https://www.foodstandards.gov.scot/consumers/food-safety/at-home/rice
 4. WHO, *Five Keys to Safer Food*: https://www.who.int/publications/i/item/five-keys-to-safer-food---poster
+5. FoodSafety.gov (USDA FSIS), *FoodKeeper App*: https://www.foodsafety.gov/keep-food-safe/foodkeeper-app
 
 ## 8. Keterbatasan yang perlu diketahui
 
 - **Aturan belum direview ahli.** Semua sumber berstatus `draf`. Angka di atas adalah ringkasan pedoman konsumen, bukan standar ilmiah universal untuk setiap kombinasi makanan.
 - **Regulasi nasional belum masuk.** Teks Permenkes 1096/MENKES/PER/VI/2011 (Higiene Sanitasi Jasaboga) dan pedoman BPOM tidak bisa dibaca otomatis saat pengerjaan. Pernyataan BPOM yang ditemukan (batas 4 jam setelah dimasak) lebih longgar dari aturan 2 jam yang dipakai, sehingga tidak mengubah batas.
-- **Makanan kering ikut batas suhu ruang 2 jam.** Roti, kue kering, dan sejenisnya tidak punya baris khusus karena `aturan_komponen.batas_menit` wajib diisi dan tidak ada sumber yang memberi batas untuk makanan kering. Akibatnya hasil untuk makanan kering bisa terlalu hati-hati.
+- **Kue basah tetap ikut batas suhu ruang 2 jam.** FoodKeeper memberi angka untuk kue panggang ala barat, bukan kue basah Indonesia yang sering memakai santan atau dikukus. Karena tidak ada sumber yang cocok, kue basah memakai aturan makanan mudah rusak.
+- **Beberapa angka FoodKeeper tidak dipakai** karena tidak lebih hati-hati dari aturan umum atau tidak cocok dengan makanan Indonesia: tahu kemasan 1 minggu, nasi matang 4–6 hari (lebih longgar dari Food Standards Scotland), dan santan kaleng setelah dibuka 4 hari.
+- **Angka FoodKeeper sebagian berkaitan dengan mutu**, bukan hanya keamanan. FoodKeeper sendiri menyebutnya pedoman, bukan aturan pasti.
 - **Aturan `nasi` diperluas ke `bubur`** karena bubur adalah nasi yang dimasak dengan air. Sumbernya hanya membahas nasi.
 - **Info opsional hanya konteks AI**, misalnya lama makanan di luar sebelum masuk kulkas. Aturan backend tidak memakainya.
 - **Foto tidak tampil di riwayat** karena tidak ada endpoint untuk membaca foto privat.

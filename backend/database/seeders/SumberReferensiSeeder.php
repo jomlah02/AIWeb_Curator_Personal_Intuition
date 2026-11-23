@@ -15,6 +15,8 @@ class SumberReferensiSeeder extends Seeder
 
     public const URL_WHO_LIMA_KUNCI = 'https://www.who.int/publications/i/item/five-keys-to-safer-food---poster';
 
+    public const URL_FOODKEEPER = 'https://www.foodsafety.gov/keep-food-safe/foodkeeper-app';
+
     public function run(): void
     {
         $daftar = [
@@ -28,7 +30,13 @@ class SumberReferensiSeeder extends Seeder
                 'lembaga' => 'FoodSafety.gov (U.S. Department of Health and Human Services)',
                 'judul' => 'Cold Food Storage Chart',
                 'url' => self::URL_TABEL_DINGIN,
-                'ringkasan_klaim' => 'Penyimpanan kulkas pada 40°F (4°C) atau lebih dingin: sisa daging atau unggas matang 3–4 hari, sup dan semur 3–4 hari, telur rebus matang 1 minggu, salad telur, ayam, atau tuna 3–4 hari.',
+                'ringkasan_klaim' => 'Penyimpanan kulkas pada 40°F (4°C) atau lebih dingin: sisa daging atau unggas matang 3–4 hari, sup dan semur 3–4 hari, telur rebus matang 1 minggu. Bahan mentah: ayam 1–2 hari, daging giling 1–2 hari, potongan daging utuh 3–5 hari, ikan 1–3 hari, cumi 1–3 hari, udang 3–5 hari, putih dan kuning telur mentah 2–4 hari.',
+            ],
+            [
+                'lembaga' => 'FoodSafety.gov (USDA FSIS, Cornell University, Food Marketing Institute)',
+                'judul' => 'FoodKeeper App',
+                'url' => self::URL_FOODKEEPER,
+                'ringkasan_klaim' => 'Lama simpan di suhu ruang: roti buatan rumah 3–5 hari, kue kering lembut 2–3 bulan, kue kering renyah 4–6 bulan. Angka FoodKeeper adalah pedoman, bukan aturan pasti, dan sebagian berkaitan dengan mutu.',
             ],
             [
                 'lembaga' => 'Food Standards Scotland',

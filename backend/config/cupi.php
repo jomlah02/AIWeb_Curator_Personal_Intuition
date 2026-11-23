@@ -18,6 +18,8 @@ return [
 
     'suhu_lingkungan_panas' => 32,
 
+    'batas_suhu_ruang_umum_menit' => 120,
+
     'batas_ruang_lingkungan_panas_menit' => 60,
 
     'versi_prompt' => 'v1',

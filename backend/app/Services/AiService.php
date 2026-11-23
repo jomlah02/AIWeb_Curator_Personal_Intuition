@@ -146,7 +146,7 @@ class AiService
             'Kembalikan JSON sesuai skema. Ikuti aturan berikut:',
             '1. Jika foto bukan makanan atau terlalu buram untuk dinilai, isi bisa_dinilai=false dan tulis saran singkat di "saran".',
             '2. nama_makanan adalah nama hidangan dalam bahasa Indonesia.',
-            '3. jenis_makanan dan komponen[].nama hanya boleh memakai kode ini: '.$this->daftarKode($opsi['nama']),
+            '3. jenis_makanan dan komponen[].nama hanya boleh memakai kode ini: '.$this->daftarKode($opsi['nama']).'. Nama hanya berisi jenis bahan. Kering atau basah diisi di kondisi, dan cara masak diisi di teknik. Contoh: nastar adalah kue, kering, panggang. Bahan yang belum dimasak memakai teknik tanpa_teknik.',
             '4. komponen[].kondisi hanya boleh memakai kode ini: '.$this->daftarKode($opsi['kondisi']),
             '5. komponen[].teknik hanya boleh memakai kode ini: '.$this->daftarKode($opsi['teknik']),
             '6. porsi_orang adalah perkiraan jumlah orang yang bisa makan dari porsi di foto, minimal 1.',
