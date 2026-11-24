@@ -9,6 +9,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Throwable;
 
 class SesiService
 {
@@ -64,7 +65,19 @@ class SesiService
 
     public function analisaTerakhir(ChatSesi $sesi): ?Stage2Analisa
     {
-        return $sesi->analisa()->orderByDesc('id')->first();
+        if ($sesi->relationLoaded('analisa_terakhir')) {
+            return $sesi->getRelation('analisa_terakhir');
+        }
+
+        $analisa = $sesi->analisa()->orderByDesc('id')->first();
+        $sesi->setRelation('analisa_terakhir', $analisa);
+
+        return $analisa;
+    }
+
+    public function ingatAnalisaTerakhir(ChatSesi $sesi, Stage2Analisa $analisa): void
+    {
+        $sesi->setRelation('analisa_terakhir', $analisa);
     }
 
     public function sisaKoreksi(ChatSesi $sesi): int
@@ -193,10 +206,12 @@ class SesiService
     public function ringkasanInput(Stage1Input $input): array
     {
         return [
+            'ada_foto' => $input->jalur_foto !== null,
+            'nama_makanan' => $input->nama_makanan,
             'waktu_menit' => $input->waktu_menit,
             'tempat_simpan' => $input->tempat_simpan,
             'suhu' => $input->suhu,
-            'tanggal_spesifik' => $input->tanggal_spesifik ? $input->tanggal_spesifik->format('Y-m-d') : null,
+            'tanggal_spesifik' => $input->tanggalSpesifikTeks(),
             'tempat_detail' => $input->tempat_detail,
             'suhu_angka' => $input->suhu_angka,
             'kelembaban_simpan' => $input->kelembaban_simpan,
@@ -213,13 +228,19 @@ class SesiService
             $jalurFoto = $input->jalur_foto;
         }
 
-        DB::transaction(function () use ($sesi, $hapusHasil) {
+        DB::beginTransaction();
+        try {
             if ($hapusHasil) {
                 $sesi->hasil()->delete();
             }
 
             $sesi->delete();
-        });
+
+            DB::commit();
+        } catch (Throwable $e) {
+            DB::rollBack();
+            throw $e;
+        }
 
         if ($jalurFoto !== null) {
             Storage::disk(config('cupi.foto_disk'))->delete($jalurFoto);

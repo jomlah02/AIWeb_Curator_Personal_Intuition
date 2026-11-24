@@ -30,7 +30,7 @@ class SumberReferensiSeeder extends Seeder
                 'lembaga' => 'FoodSafety.gov (U.S. Department of Health and Human Services)',
                 'judul' => 'Cold Food Storage Chart',
                 'url' => self::URL_TABEL_DINGIN,
-                'ringkasan_klaim' => 'Penyimpanan kulkas pada 40°F (4°C) atau lebih dingin: sisa daging atau unggas matang 3–4 hari, sup dan semur 3–4 hari, telur rebus matang 1 minggu. Bahan mentah: ayam 1–2 hari, daging giling 1–2 hari, potongan daging utuh 3–5 hari, ikan 1–3 hari, cumi 1–3 hari, udang 3–5 hari, putih dan kuning telur mentah 2–4 hari.',
+                'ringkasan_klaim' => 'Penyimpanan kulkas pada 40°F (4°C) atau lebih dingin: sisa daging atau unggas matang 3–4 hari, sup dan semur 3–4 hari, telur rebus matang 1 minggu. Bahan mentah: ayam 1–2 hari, daging giling (sapi, babi, domba) 1–2 hari, potongan daging utuh sapi, babi, dan domba 3–5 hari, ikan 1–3 hari, cumi 1–3 hari, udang 3–5 hari, putih dan kuning telur mentah 2–4 hari.',
             ],
             [
                 'lembaga' => 'FoodSafety.gov (USDA FSIS, Cornell University, Food Marketing Institute)',

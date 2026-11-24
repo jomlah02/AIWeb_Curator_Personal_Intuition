@@ -1,7 +1,6 @@
 <?php
 
 return [
-
     'batas_sesi_per_hari' => 20,
 
     'maks_koreksi_identitas' => 2,
@@ -10,7 +9,7 @@ return [
 
     'maks_ide_olah_ulang' => 3,
 
-    'maks_komponen' => 10,
+    'maks_komponen' => 9,
 
     'maks_ukuran_foto_kb' => 5120,
 
@@ -22,7 +21,7 @@ return [
 
     'batas_ruang_lingkungan_panas_menit' => 60,
 
-    'versi_prompt' => 'v1',
+    'versi_prompt' => 'v3',
 
     'foto_disk' => env('FOTO_DISK', 'local'),
 
@@ -33,5 +32,4 @@ return [
     'peringatan_patogen' => 'Bakteri patogen dan racun tertentu bisa ada tanpa mengubah bau, warna, atau tekstur makanan. Indera manusia dan AI tidak bisa mendeteksinya. Memanaskan ulang tidak menghilangkan semua racun yang mungkin sudah terbentuk.',
 
     'teks_keputusan' => 'Sebelum melanjutkan, sebagian komponen sudah melewati batas waktu simpan. Apakah kamu ingin melanjutkan analisis lebih luas atau menyelesaikan sesi? Bagian yang melewati batas tetap tidak disarankan dimakan.',
-
 ];

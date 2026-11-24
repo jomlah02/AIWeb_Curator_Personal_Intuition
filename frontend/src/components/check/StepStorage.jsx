@@ -1,20 +1,50 @@
-import { Box, Button, Collapse, SimpleGrid, Text } from '@chakra-ui/react'
+import { useState } from 'react'
+import { Box, Button, Collapse, Select, SimpleGrid, Text } from '@chakra-ui/react'
 import { PRE_ROOM_OPTIONS, SUHU_OPTIONS, TEMPAT_OPTIONS, isColdStorage } from '../../constants/food'
-import Chip from '../ui/Chip'
 import OptionCard from '../ui/OptionCard'
 import StepHeader from './StepHeader'
 
 function StepStorage({ answers, update, advance, next }) {
+  const [error, setError] = useState('')
   const cold = isColdStorage(answers.suhu)
   const place = answers.suhu === 'freezer' ? 'freezer' : 'kulkas'
 
+  const pilihSuhu = (suhu) => {
+    setError('')
+    let preRoom = null
+    if (suhu === answers.suhu) preRoom = answers.preRoom
+    update({ suhu, preRoom })
+  }
+
   const pilihTempat = (tempatSimpan) => {
-    if (isColdStorage(answers.suhu)) {
+    setError('')
+    if (cold) {
       update({ tempatSimpan })
       return
     }
     advance({ tempatSimpan })
   }
+
+  const pilihPreRoom = (nilai) => {
+    let preRoom = null
+    if (nilai !== '') preRoom = nilai
+    update({ preRoom })
+  }
+
+  const lanjut = () => {
+    if (!answers.suhu) {
+      setError('Pilih tempat penyimpanannya dulu.')
+      return
+    }
+    if (!answers.tempatSimpan) {
+      setError('Pilih wadahnya tertutup atau terbuka.')
+      return
+    }
+    next()
+  }
+
+  let nilaiPreRoom = ''
+  if (answers.preRoom) nilaiPreRoom = answers.preRoom
 
   return (
     <Box>
@@ -27,7 +57,7 @@ function StepStorage({ answers, update, advance, next }) {
             title={option.label}
             description={option.desc}
             selected={answers.suhu === option.id}
-            onClick={() => update({ suhu: option.id, preRoom: option.id === answers.suhu ? answers.preRoom : null })}
+            onClick={() => pilihSuhu(option.id)}
           />
         ))}
       </SimpleGrid>
@@ -53,29 +83,32 @@ function StepStorage({ answers, update, advance, next }) {
 
       <Collapse in={cold && Boolean(answers.tempatSimpan)} animateOpacity>
         <Box mt={6} pt={5} borderTop="1.5px dashed" borderColor="border.soft">
-          <Text fontFamily="heading" fontSize="xl" fontWeight={600} mb={1}>
+          <Text as="label" htmlFor="pre-room" fontFamily="heading" fontSize="xl" fontWeight={600} display="block" mb={1}>
             Sebelum masuk {place}, sempat di luar berapa lama?
           </Text>
           <Text fontSize="sm" color="fg.muted" mb={4}>
             Opsional. Membantu AI memahami riwayat penyimpanan.
           </Text>
-          <SimpleGrid columns={2} spacing={2}>
+          <Select id="pre-room" size="lg" value={nilaiPreRoom} onChange={(e) => pilihPreRoom(e.target.value)}>
+            <option value="">Tidak diisi</option>
             {PRE_ROOM_OPTIONS.map((option) => (
-              <Chip
-                key={option.id}
-                selected={answers.preRoom === option.id}
-                onClick={() => advance({ preRoom: option.id })}
-                py={3}
-              >
+              <option key={option.id} value={option.id}>
                 {option.label}
-              </Chip>
+              </option>
             ))}
-          </SimpleGrid>
-          <Button variant="ghost" size="sm" mt={3} onClick={next}>
-            Lewati →
-          </Button>
+          </Select>
         </Box>
       </Collapse>
+
+      {error && (
+        <Text fontSize="sm" color="status.danger" mt={4}>
+          {error}
+        </Text>
+      )}
+
+      <Button variant="primary" size="lg" w="100%" mt={8} onClick={lanjut}>
+        Lanjut →
+      </Button>
     </Box>
   )
 }

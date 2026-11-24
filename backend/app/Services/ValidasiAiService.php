@@ -58,6 +58,19 @@ class ValidasiAiService
             return null;
         }
 
+        foreach (array_keys($komponen) as $indeks) {
+            $punyaPertanyaan = false;
+            foreach ($pertanyaan as $item) {
+                if ($item['komponen_ke'] === $indeks) {
+                    $punyaPertanyaan = true;
+                }
+            }
+
+            if (! $punyaPertanyaan) {
+                return null;
+            }
+        }
+
         return [
             'bisa_dinilai' => true,
             'saran' => '',

@@ -28,6 +28,15 @@ class AiService
         return config('ai.mode') !== 'real';
     }
 
+    public function sedangSibuk(): bool
+    {
+        if ($this->modePalsu()) {
+            return false;
+        }
+
+        return $this->gemini->sibuk;
+    }
+
     public function namaModel(string $slot): string
     {
         if ($this->modePalsu()) {
@@ -60,6 +69,10 @@ class AiService
             if ($hasil !== null) {
                 return $hasil;
             }
+
+            if ($this->sedangSibuk()) {
+                return null;
+            }
         }
 
         return null;
@@ -76,6 +89,10 @@ class AiService
             if ($hasil !== null) {
                 return $hasil;
             }
+
+            if ($this->sedangSibuk()) {
+                return null;
+            }
         }
 
         return null;
@@ -87,9 +104,12 @@ class AiService
             return $this->palsu->analisaPertama($input, $koreksi);
         }
 
-        $gambar = $this->bacaFoto($input);
-        if ($gambar === null) {
-            return null;
+        $gambar = null;
+        if ($input->jalur_foto !== null) {
+            $gambar = $this->bacaFoto($input);
+            if ($gambar === null) {
+                return null;
+            }
         }
 
         return $this->gemini->kirim('pertama', $this->promptPertama($input, $koreksi, $opsi), $gambar, $this->skemaPertama($opsi));
@@ -130,10 +150,11 @@ class AiService
     private function promptPertama(Stage1Input $input, ?string $koreksi, array $opsi): string
     {
         $dataPengguna = [
+            'nama_makanan_dari_pengguna' => $input->nama_makanan,
             'lama_disimpan_menit' => $input->waktu_menit,
             'tempat_simpan' => $input->tempat_simpan,
             'suhu_simpan' => $input->suhu,
-            'tanggal_spesifik' => $input->tanggal_spesifik ? $input->tanggal_spesifik->format('Y-m-d') : null,
+            'tanggal_spesifik' => $input->tanggalSpesifikTeks(),
             'tempat_detail' => $input->tempat_detail,
             'suhu_angka_celsius' => $input->suhu_angka,
             'kelembaban_simpan' => $input->kelembaban_simpan,
@@ -141,18 +162,31 @@ class AiService
             'detail_tambahan' => $input->detail_tambahan,
         ];
 
+        $aturanFoto = '1. Jika foto bukan makanan atau terlalu buram untuk dinilai, isi bisa_dinilai=false dan tulis saran singkat di "saran".';
+        if ($input->jalur_foto === null) {
+            $aturanFoto = '1. Pengguna tidak mengirim foto. Kenali makanan hanya dari nama_makanan_dari_pengguna. Isi kondisi_visual dengan "Tidak ada foto, identitas makanan diambil dari nama yang ditulis pengguna.", tanda_pembusukan_visual=false, dan jamur_terlihat=false. Jika nama itu bukan makanan, isi bisa_dinilai=false dan tulis saran singkat di "saran".';
+        }
+
         $baris = [
-            'Kamu adalah asisten AIWeb-CuPI yang membantu memperkirakan kondisi makanan dari foto. Kamu bukan pendeteksi patogen.',
+            'Kamu adalah asisten AIWeb-CuPI yang membantu memperkirakan kondisi makanan dari foto dan data pengguna. Kamu bukan pendeteksi patogen.',
             'Kembalikan JSON sesuai skema. Ikuti aturan berikut:',
-            '1. Jika foto bukan makanan atau terlalu buram untuk dinilai, isi bisa_dinilai=false dan tulis saran singkat di "saran".',
-            '2. nama_makanan adalah nama hidangan dalam bahasa Indonesia.',
-            '3. jenis_makanan dan komponen[].nama hanya boleh memakai kode ini: '.$this->daftarKode($opsi['nama']).'. Nama hanya berisi jenis bahan. Kering atau basah diisi di kondisi, dan cara masak diisi di teknik. Contoh: nastar adalah kue, kering, panggang. Bahan yang belum dimasak memakai teknik tanpa_teknik.',
+            $aturanFoto,
+            '2. nama_makanan adalah nama hidangan dalam bahasa Indonesia. Jika pengguna menulis nama makanan, gunakan nama itu sebagai petunjuk utama.',
+            '3. Tugas utamamu: tentukan sendiri makanan apa ini, lalu pecah menjadi komponen. Satu komponen adalah satu BAHAN UTAMA yang terlihat, bersama kondisi dan cara masaknya. komponen[].nama berisi bahan utamanya, komponen[].kondisi berisi kondisinya, dan komponen[].teknik berisi cara masaknya.',
+            '   Contoh: foto hanya berisi babi panggang, jadi komponennya satu saja: nama=daging_babi, kondisi=berlemak, teknik=panggang. Foto nasi campur berisi nasi, ayam goreng, dan telur rebus, jadi komponennya tiga: (nasi, basah, kukus), (ayam, berminyak, goreng), (telur, basah, rebus). Nastar adalah (kue, kering, panggang). Bumbu tabur atau hiasan kecil tidak dihitung sebagai komponen.',
+            '   jenis_makanan dan komponen[].nama hanya boleh memakai kode ini: '.$this->daftarKode($opsi['nama']).'. Bahan yang belum dimasak memakai teknik tanpa_teknik. Jika tidak ada kode yang cocok, pakai lainnya.',
+            '3b. komponen hanya berisi bahan yang benar-benar terlihat di foto, atau yang memang bagian dari makanan yang disebut pengguna. Jangan menambahkan nasi, ayam, atau bahan lain yang tidak terlihat dan tidak disebut. Paling banyak '.config('cupi.maks_komponen').' komponen.',
             '4. komponen[].kondisi hanya boleh memakai kode ini: '.$this->daftarKode($opsi['kondisi']),
             '5. komponen[].teknik hanya boleh memakai kode ini: '.$this->daftarKode($opsi['teknik']),
             '6. porsi_orang adalah perkiraan jumlah orang yang bisa makan dari porsi di foto, minimal 1.',
             '7. kondisi_visual menjelaskan singkat apa yang terlihat. tanda_pembusukan_visual=true jika terlihat lendir, perubahan warna yang tidak wajar, atau jamur. jamur_terlihat=true jika ada jamur.',
             '8. ketidaksesuaian_data berisi perbedaan antara foto dan data dari pengguna. Kosongkan jika tidak ada.',
-            '9. pertanyaan berisi paling banyak 9 pertanyaan untuk pengguna tentang penglihatan, penciuman, dan tekstur, disesuaikan dengan setiap komponen. komponen_ke adalah indeks komponen mulai dari 0.',
+            '9. pertanyaan adalah pertanyaan ADAPTIF, paling banyak 9, tentang penglihatan, penciuman, atau tekstur. Tujuannya melengkapi informasi yang BELUM diketahui dari data pengguna (lama simpan, suhu, tempat, wadah, riwayat sebelum masuk kulkas) dan dari penampakan foto. Aturannya:',
+            '   - Jangan menanyakan hal yang sudah jelas dari data pengguna atau sudah terlihat jelas di foto.',
+            '   - Utamakan tanda pembusukan yang paling mungkin muncul pada komponen itu dengan riwayat penyimpanan tersebut. Contoh: kuah santan yang lama di suhu ruang perlu dicek bau asam dan kuah berbuih; daging di kulkas perlu dicek lendir di permukaan.',
+            '   - Jika tidak ada foto, atau bagian makanan tidak terlihat jelas di foto, tambahkan pertanyaan penglihatan untuk bagian itu.',
+            '   - SETIAP komponen wajib punya minimal 1 pertanyaan. komponen_ke adalah indeks komponen mulai dari 0.',
+            '   - alasan berisi satu kalimat tentang informasi apa yang dilengkapi oleh pertanyaan itu.',
             '10. Jangan pernah meminta pengguna mencicipi, menjilat, atau memakan makanan.',
             '11. Jika jamur terlihat, jangan membuat pertanyaan penciuman.',
             '12. Untuk penciuman, minta pengguna mencium dari jarak sekitar satu jengkal, bukan menempelkan hidung.',
@@ -167,7 +201,7 @@ class AiService
 
         if ($koreksi !== null) {
             $baris[] = '';
-            $baris[] = 'Pengguna mengoreksi identitas makanan menjadi: "'.$koreksi.'". Gunakan identitas ini dan sesuaikan komponennya.';
+            $baris[] = 'PENTING: pengguna mengoreksi identitas makanan menjadi: "'.$koreksi.'". Hasil analisis sebelumnya salah. Pakai identitas ini sebagai kebenaran, ganti nama_makanan dengan nama ini, dan susun ulang semua komponen sesuai makanan ini. Jangan memakai komponen dari tebakan sebelumnya.';
         }
 
         return implode("\n", $baris);

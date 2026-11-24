@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '../lib/api'
 
 export function useRiwayat() {
@@ -6,7 +6,7 @@ export function useRiwayat() {
   const [memuat, setMemuat] = useState(true)
   const [galat, setGalat] = useState('')
 
-  const muatUlang = useCallback(async () => {
+  const muatUlang = async () => {
     setMemuat(true)
     setGalat('')
     try {
@@ -14,24 +14,25 @@ export function useRiwayat() {
       setItems(respon.data.hasil)
     } catch (error) {
       setGalat(error.message)
-    } finally {
-      setMemuat(false)
     }
-  }, [])
+    setMemuat(false)
+  }
 
   useEffect(() => {
     let aktif = true
-    api
-      .daftarHasil()
-      .then((respon) => {
+
+    async function muatAwal() {
+      try {
+        const respon = await api.daftarHasil()
         if (aktif) setItems(respon.data.hasil)
-      })
-      .catch((error) => {
+      } catch (error) {
         if (aktif) setGalat(error.message)
-      })
-      .finally(() => {
-        if (aktif) setMemuat(false)
-      })
+      }
+      if (aktif) setMemuat(false)
+    }
+
+    muatAwal()
+
     return () => {
       aktif = false
     }
@@ -43,14 +44,19 @@ export function useRiwayat() {
     } else {
       await api.hapusHasil(item.id)
     }
-    setItems((prev) => prev.filter((x) => x.id !== item.id))
+    const sisa = items.filter((satu) => satu.id !== item.id)
+    setItems(sisa)
   }
 
   const aturPengingat = async (id, waktuIso) => {
     const respon = await api.aturPengingat(id, waktuIso)
-    setItems((prev) =>
-      prev.map((x) => (x.id === id ? { ...x, ingatkan_pada: respon.data.ingatkan_pada } : x))
-    )
+    const baru = items.map((satu) => {
+      if (satu.id === id) {
+        return { ...satu, ingatkan_pada: respon.data.ingatkan_pada }
+      }
+      return satu
+    })
+    setItems(baru)
   }
 
   return { items, memuat, galat, muatUlang, hapus, aturPengingat }

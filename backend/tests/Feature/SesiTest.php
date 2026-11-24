@@ -10,6 +10,7 @@ use App\Models\Stage3Jawaban;
 use App\Services\Ai\AiPalsu;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -73,6 +74,63 @@ class SesiTest extends TestCase
         ]))->assertStatus(422);
     }
 
+    public function test_boleh_tanpa_foto_jika_nama_makanan_diisi(): void
+    {
+        [$user, $token] = $this->buatPengguna();
+
+        $data = $this->dataInput(['nama_makanan' => 'Shiobak']);
+        unset($data['foto'], $data['setuju_kirim_foto_ke_ai']);
+
+        $respon = $this->denganToken($token)->post('/api/sesi', $data);
+        $respon->assertStatus(201)
+            ->assertJsonPath('data.input.ada_foto', false)
+            ->assertJsonPath('data.input.nama_makanan', 'Shiobak');
+
+        $this->assertNull(Stage1Input::first()->jalur_foto);
+
+        $this->denganToken($token)->postJson('/api/sesi/'.$respon->json('data.sesi_id').'/analisa')
+            ->assertOk()
+            ->assertJsonPath('data.nama_makanan', 'Shiobak')
+            ->assertJsonCount(1, 'data.komponen')
+            ->assertJsonPath('data.komponen.0.nama', 'daging_babi');
+    }
+
+    public function test_boleh_foto_saja_tanpa_nama_makanan(): void
+    {
+        [$user, $token] = $this->buatPengguna();
+
+        $this->denganToken($token)->post('/api/sesi', $this->dataInput())
+            ->assertStatus(201)
+            ->assertJsonPath('data.input.ada_foto', true);
+    }
+
+    public function test_foto_dan_nama_makanan_kosong_ditolak(): void
+    {
+        [$user, $token] = $this->buatPengguna();
+
+        $data = $this->dataInput();
+        unset($data['foto']);
+
+        $this->denganToken($token)->post('/api/sesi', $data)
+            ->assertStatus(422)
+            ->assertJsonPath('pesan', 'Isi salah satu: foto makanan atau nama makanan.');
+
+        $this->assertSame(0, ChatSesi::count());
+    }
+
+    public function test_koreksi_identitas_mengganti_komponen(): void
+    {
+        [$user, $token] = $this->buatPengguna();
+        $sesiId = $this->buatSesi($token);
+        $this->denganToken($token)->postJson('/api/sesi/'.$sesiId.'/analisa')
+            ->assertJsonPath('data.komponen.1.nama', 'ayam');
+
+        $this->denganToken($token)->postJson('/api/sesi/'.$sesiId.'/koreksi-identitas', ['nama_makanan' => 'shiobak potong'])
+            ->assertOk()
+            ->assertJsonCount(1, 'data.komponen')
+            ->assertJsonPath('data.komponen.0.nama', 'daging_babi');
+    }
+
     public function test_batas_dua_puluh_sesi_per_hari(): void
     {
         [$user, $token] = $this->buatPengguna();
@@ -123,9 +181,32 @@ class SesiTest extends TestCase
 
         $analisa = Stage2Analisa::first();
         $this->assertSame('ai-palsu', $analisa->nama_model);
-        $this->assertSame('v1', $analisa->versi_prompt);
+        $this->assertSame('v3', $analisa->versi_prompt);
 
         $this->denganToken($token)->postJson('/api/sesi/'.$sesiId.'/analisa')->assertStatus(409);
+    }
+
+    public function test_sistem_ai_sibuk_tidak_dicoba_ulang(): void
+    {
+        config([
+            'ai.mode' => 'real',
+            'ai.pertama.api_key' => 'kunci-uji',
+            'ai.pertama.model' => 'model-uji',
+        ]);
+        Http::fake([
+            '*' => Http::response(['error' => ['message' => 'high demand']], 503),
+        ]);
+
+        [$user, $token] = $this->buatPengguna();
+        $sesiId = $this->buatSesi($token);
+
+        $respon = $this->denganToken($token)->postJson('/api/sesi/'.$sesiId.'/analisa');
+
+        $respon->assertOk()
+            ->assertJsonPath('status', 'tidak_bisa_dinilai')
+            ->assertJsonPath('data.bisa_coba_lagi', true);
+        $this->assertStringContainsString('sedang ramai', $respon->json('data.saran'));
+        Http::assertSentCount(1);
     }
 
     public function test_ai_gagal_dua_kali_mengembalikan_tidak_bisa_dinilai(): void
@@ -594,6 +675,6 @@ class SesiTest extends TestCase
             ->assertJsonCount(5, 'data.kondisi')
             ->assertJsonCount(7, 'data.teknik')
             ->assertJsonCount(4, 'data.suhu')
-            ->assertJsonCount(21, 'data.nama');
+            ->assertJsonCount(26, 'data.nama');
     }
 }

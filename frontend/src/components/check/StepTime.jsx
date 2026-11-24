@@ -19,7 +19,21 @@ function StepTime({ answers, update, advance, next, now }) {
     update({ cookedAt: ms, cookedChoice: 'custom' })
   }
 
-  const handleCustomContinue = () => {
+  const bukaTutupCustom = () => {
+    setError('')
+    setShowCustom(!showCustom)
+  }
+
+  const lanjut = () => {
+    if (!showCustom) {
+      if (answers.cookedChoice === null || answers.cookedChoice === 'custom') {
+        setError('Pilih kapan makanan dimasak atau dibeli dulu.')
+        return
+      }
+      next()
+      return
+    }
+
     const ms = answers.cookedAt
     if (answers.cookedChoice !== 'custom' || !Number.isFinite(ms)) {
       setError('Pilih tanggal dan jamnya dulu.')
@@ -51,6 +65,7 @@ function StepTime({ answers, update, advance, next, now }) {
             selected={answers.cookedChoice === option.id}
             onClick={() => {
               setShowCustom(false)
+              setError('')
               advance({ cookedAt: option.value, cookedChoice: option.id })
             }}
             py={3}
@@ -65,7 +80,7 @@ function StepTime({ answers, update, advance, next, now }) {
           title="Tahu jam pastinya"
           description="Pilih tanggal dan jam"
           selected={showCustom}
-          onClick={() => setShowCustom(true)}
+          onClick={bukaTutupCustom}
         />
         <Collapse in={showCustom} animateOpacity>
           <Box pt={1} pb={2}>
@@ -82,17 +97,19 @@ function StepTime({ answers, update, advance, next, now }) {
               onChange={(e) => handleCustomChange(e.target.value)}
               aria-label="Tanggal dan jam dimasak"
             />
-            {error && (
-              <Text fontSize="sm" color="status.danger" mt={2}>
-                {error}
-              </Text>
-            )}
-            <Button variant="primary" size="lg" w="100%" mt={3} onClick={handleCustomContinue}>
-              Lanjut →
-            </Button>
           </Box>
         </Collapse>
       </VStack>
+
+      {error && (
+        <Text fontSize="sm" color="status.danger" mt={4}>
+          {error}
+        </Text>
+      )}
+
+      <Button variant="primary" size="lg" w="100%" mt={8} onClick={lanjut}>
+        Lanjut →
+      </Button>
     </Box>
   )
 }

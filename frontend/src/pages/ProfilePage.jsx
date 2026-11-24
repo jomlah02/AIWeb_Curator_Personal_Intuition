@@ -50,7 +50,7 @@ function ProfilePage({ user, jumlahHasil, onKeluar }) {
           Data
         </Text>
         <Text color="fg.muted">
-          {jumlahHasil} hasil tersimpan di akunmu. Foto hanya dikirim ke Google Gemini untuk dianalisis, disimpan
+          {jumlahHasil} hasil tersimpan di akunmu. Foto hanya dikirim ke sistem untuk dianalisis, disimpan
           privat di server, dan ikut terhapus saat sesinya dihapus.
         </Text>
         <Button size="sm" mt={4} onClick={handleKeluar} isLoading={keluar}>

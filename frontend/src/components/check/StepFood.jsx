@@ -9,8 +9,15 @@ function StepFood({ answers, update, next }) {
   const [error, setError] = useState('')
 
   const handleContinue = () => {
-    if (!answers.photoFile) {
-      setError('Tambahkan foto makanannya dulu. Foto dibutuhkan untuk analisis AI.')
+    const adaFoto = Boolean(answers.photoFile)
+    const namaPanjang = answers.foodName.trim().length
+
+    if (!adaFoto && namaPanjang === 0) {
+      setError('Isi salah satu: tambahkan foto atau tulis nama makanannya.')
+      return
+    }
+    if (!adaFoto && namaPanjang < 2) {
+      setError('Nama makanan minimal 2 huruf.')
       return
     }
     next()
@@ -20,18 +27,16 @@ function StepFood({ answers, update, next }) {
     <Box>
       <StepHeader
         title="Makanan apa?"
-        subtitle="Kirim foto makanannya. Nama makanan boleh ditambahkan supaya AI lebih paham."
+        subtitle="Isi salah satu: foto makanan atau nama makanannya. Mengisi keduanya membuat analisis AI lebih tepat."
       />
 
+      <Text textStyle="mono" color="fg.muted" mb={3}>
+        Foto makanan
+      </Text>
       <PhotoUpload answers={answers} update={update} onPhotoChange={() => setError('')} />
-      {error && (
-        <Text fontSize="sm" color="status.danger" mt={2}>
-          {error}
-        </Text>
-      )}
 
       <Text textStyle="mono" color="fg.muted" mt={6} mb={3}>
-        Nama makanan (opsional)
+        Nama makanan
       </Text>
 
       <Input
@@ -39,7 +44,10 @@ function StepFood({ answers, update, next }) {
         h="56px"
         fontSize="lg"
         value={answers.foodName}
-        onChange={(e) => update({ foodName: e.target.value })}
+        onChange={(e) => {
+          update({ foodName: e.target.value })
+          setError('')
+        }}
         onKeyDown={(e) => e.key === 'Enter' && handleContinue()}
         placeholder="opor ayam, nasi, buah potong…"
         aria-label="Nama makanan"
@@ -48,11 +56,24 @@ function StepFood({ answers, update, next }) {
 
       <Flex wrap="wrap" gap={2} mt={4}>
         {QUICK_FOODS.map((food) => (
-          <Chip key={food} selected={answers.foodName === food} onClick={() => update({ foodName: food })}>
+          <Chip
+            key={food}
+            selected={answers.foodName === food}
+            onClick={() => {
+              update({ foodName: food })
+              setError('')
+            }}
+          >
             {food}
           </Chip>
         ))}
       </Flex>
+
+      {error && (
+        <Text fontSize="sm" color="status.danger" mt={4}>
+          {error}
+        </Text>
+      )}
 
       <Button variant="primary" size="lg" w="100%" mt={8} onClick={handleContinue}>
         Lanjut →

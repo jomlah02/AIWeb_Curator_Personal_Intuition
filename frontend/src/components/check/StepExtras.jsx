@@ -17,6 +17,8 @@ import StepHeader from './StepHeader'
 
 function StepExtras({ answers, update, submit, sibuk, tanyaPanas, jawabPanas, batalTanyaPanas }) {
   const kirim = () => submit(null)
+  const adaFoto = Boolean(answers.photoFile)
+  const belumSetuju = adaFoto && !answers.setuju
 
   return (
     <Box>
@@ -49,14 +51,16 @@ function StepExtras({ answers, update, submit, sibuk, tanyaPanas, jawabPanas, ba
         placeholder="misalnya 30"
       />
 
-      <Box mt={6}>
-        <OptionCard
-          title="Saya setuju foto dikirim ke Google Gemini untuk dianalisis"
-          description="Foto disimpan privat di server CuPI dan dihapus saat sesi dihapus."
-          selected={answers.setuju}
-          onClick={() => update({ setuju: !answers.setuju })}
-        />
-      </Box>
+      {adaFoto && (
+        <Box mt={6}>
+          <OptionCard
+            title="Saya setuju foto dikirim ke sistem untuk dianalisis"
+            description="Foto disimpan privat di server CuPI dan dihapus saat sesi dihapus."
+            selected={answers.setuju}
+            onClick={() => update({ setuju: !answers.setuju })}
+          />
+        </Box>
+      )}
 
       <Button
         variant="primary"
@@ -65,12 +69,12 @@ function StepExtras({ answers, update, submit, sibuk, tanyaPanas, jawabPanas, ba
         mt={7}
         onClick={kirim}
         isLoading={sibuk}
-        isDisabled={!answers.setuju}
+        isDisabled={belumSetuju}
         loadingText="Menganalisis…"
       >
         Kirim dan analisis →
       </Button>
-      {!answers.setuju && (
+      {belumSetuju && (
         <Text fontSize="sm" color="fg.muted" mt={2}>
           Centang persetujuan di atas untuk melanjutkan.
         </Text>

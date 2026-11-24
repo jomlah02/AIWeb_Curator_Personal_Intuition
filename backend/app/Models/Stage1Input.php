@@ -13,6 +13,7 @@ class Stage1Input extends Model
         'chat_sesi_id',
         'user_id',
         'jalur_foto',
+        'nama_makanan',
         'waktu_menit',
         'tempat_simpan',
         'suhu',
@@ -32,6 +33,15 @@ class Stage1Input extends Model
             'suhu_angka' => 'float',
             'kelembaban_angka' => 'float',
         ];
+    }
+
+    public function tanggalSpesifikTeks(): ?string
+    {
+        if ($this->tanggal_spesifik === null) {
+            return null;
+        }
+
+        return $this->tanggal_spesifik->format('Y-m-d');
     }
 
     public function sesi(): BelongsTo

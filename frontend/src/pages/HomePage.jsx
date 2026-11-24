@@ -71,7 +71,7 @@ function HomePage({ user, riwayat, wizardInProgress, onNewCheck, onContinueCheck
           dimakan?
         </Heading>
         <Text color="fg.muted" mt={5} fontSize={{ base: 'md', sm: 'lg' }} maxW="440px">
-          Kirim foto, isi cara simpannya, lalu jawab beberapa pertanyaan. Kamu dapat estimasi kondisi makanan dan
+          Kirim foto atau nama makanan, isi cara simpannya, lalu jawab beberapa pertanyaan. Kamu dapat estimasi kondisi makanan dan
           saran penyimpanan.
         </Text>
         <Stack direction={{ base: 'column', sm: 'row' }} spacing={2} mt={7}>

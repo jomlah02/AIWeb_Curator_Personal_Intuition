@@ -7,6 +7,7 @@ use App\Models\HasilAkhir;
 use App\Models\Stage2Analisa;
 use App\Models\SumberReferensi;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class HasilService
 {
@@ -106,6 +107,7 @@ class HasilService
                 'detail_tambahan' => $input->detail_tambahan,
             ],
             'pengamatan_foto' => [
+                'ada_foto' => $input->jalur_foto !== null,
                 'kondisi_visual' => $analisa->json_mentah['kondisi_visual'],
                 'tanda_pembusukan_visual' => $analisa->json_mentah['tanda_pembusukan_visual'],
                 'jamur_terlihat' => $analisa->json_mentah['jamur_terlihat'],
@@ -163,7 +165,8 @@ class HasilService
             'disclaimer' => config('cupi.disclaimer'),
         ];
 
-        return DB::transaction(function () use ($sesi, $estimasi, $json) {
+        DB::beginTransaction();
+        try {
             $hasil = HasilAkhir::create([
                 'user_id' => $sesi->user_id,
                 'chat_sesi_id' => $sesi->id,
@@ -175,8 +178,13 @@ class HasilService
 
             $sesi->update(['status' => 'selesai']);
 
-            return $hasil;
-        });
+            DB::commit();
+        } catch (Throwable $e) {
+            DB::rollBack();
+            throw $e;
+        }
+
+        return $hasil;
     }
 
     public function formatDetail(HasilAkhir $hasil): array
@@ -271,6 +279,10 @@ class HasilService
 
     private function adaKetidaksesuaianFotoDanCurator(array $pertanyaan, array $jawaban, array $analisa): bool
     {
+        if (isset($analisa['ada_foto']) && $analisa['ada_foto'] === false) {
+            return false;
+        }
+
         $fotoAdaTanda = $this->estimasiFoto($analisa) === 'tidak_disarankan_dimakan';
         $curatorAdaTanda = $this->estimasiCurator($pertanyaan, $jawaban) === 'tidak_disarankan_dimakan';
 

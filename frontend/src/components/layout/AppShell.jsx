@@ -2,7 +2,10 @@ import { Box, Flex, HStack, SimpleGrid, Text, useColorMode } from '@chakra-ui/re
 import { NAV_ITEMS } from '../../constants/navigation'
 import GlobalStyles from '../../theme/GlobalStyles'
 
-const count = (n) => (n > 0 ? ` (${n})` : '')
+function count(n) {
+  if (n > 0) return ` (${n})`
+  return ''
+}
 
 function AppShell({ activeNav, onNavigate, badges = {}, hideNav = false, children }) {
   const { colorMode, toggleColorMode } = useColorMode()

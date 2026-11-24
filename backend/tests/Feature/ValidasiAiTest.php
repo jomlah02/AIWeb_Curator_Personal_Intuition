@@ -35,6 +35,16 @@ class ValidasiAiTest extends TestCase
         $this->assertSame([1, 2, 3, 4, 5, 6], array_column($hasil['pertanyaan'], 'nomor'));
     }
 
+    public function test_komponen_tanpa_pertanyaan_ditolak(): void
+    {
+        $data = $this->dataPertama();
+        $data['komponen'][] = ['nama' => 'telur', 'kondisi' => 'basah', 'teknik' => 'rebus', 'jumlah' => '1 butir'];
+
+        $hasil = app(ValidasiAiService::class)->validasiPertama($data, app(AiService::class)->daftarOpsi());
+
+        $this->assertNull($hasil);
+    }
+
     public function test_pertanyaan_mencicipi_dibuang_dan_tidak_yakin_ditambahkan(): void
     {
         $data = $this->dataPertama();

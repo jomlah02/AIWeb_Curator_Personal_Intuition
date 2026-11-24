@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { getPreRoom, isColdStorage } from '../constants/food'
 import { ApiError, api } from '../lib/api'
 import { menitSejak } from '../lib/time'
@@ -21,7 +21,7 @@ const EMPTY_ANSWERS = {
 }
 
 export function isStepAnswered(step, answers) {
-  if (step === 'food') return Boolean(answers.photoFile)
+  if (step === 'food') return Boolean(answers.photoFile) || answers.foodName.trim().length >= 2
   if (step === 'storage') return Boolean(answers.suhu && answers.tempatSimpan)
   if (step === 'time') return answers.cookedChoice !== null && Number.isFinite(answers.cookedAt)
   return false
@@ -30,7 +30,6 @@ export function isStepAnswered(step, answers) {
 function susunDetail(answers) {
   const bagian = []
   if (answers.notes.trim()) bagian.push(answers.notes.trim())
-  if (answers.foodName.trim()) bagian.push(`Nama makanan menurut pengguna: ${answers.foodName.trim()}.`)
   if (isColdStorage(answers.suhu) && answers.preRoom) {
     const pre = getPreRoom(answers.preRoom)
     const tempat = answers.suhu === 'freezer' ? 'freezer' : 'kulkas'
@@ -41,11 +40,14 @@ function susunDetail(answers) {
 
 function buatFormData(answers, now, panasTerjaga) {
   const data = new FormData()
-  data.append('foto', answers.photoFile, answers.photoFile.name || 'makanan.jpg')
+  if (answers.photoFile) {
+    data.append('foto', answers.photoFile, answers.photoFile.name || 'makanan.jpg')
+    data.append('setuju_kirim_foto_ke_ai', answers.setuju ? '1' : '0')
+  }
+  if (answers.foodName.trim()) data.append('nama_makanan', answers.foodName.trim())
   data.append('waktu_menit', String(menitSejak(answers.cookedAt, now)))
   data.append('tempat_simpan', answers.tempatSimpan)
   data.append('suhu', answers.suhu)
-  data.append('setuju_kirim_foto_ke_ai', answers.setuju ? '1' : '0')
 
   const suhuAngka = Number(answers.suhuAngka)
   if (answers.suhuAngka !== '' && Number.isFinite(suhuAngka)) {
@@ -98,13 +100,7 @@ export function useCheckWizard({ onSelesai }) {
   const [aiGagal, setAiGagal] = useState(null)
   const [tanyaPanas, setTanyaPanas] = useState(false)
   const [info, setInfo] = useState('')
-  const onSelesaiRef = useRef(onSelesai)
-
-  useEffect(() => {
-    onSelesaiRef.current = onSelesai
-  }, [onSelesai])
-
-  const terapkan = useCallback((respon) => {
+  const terapkan = (respon) => {
     const hasil = bacaRespon(respon)
     if (!hasil) return
     if (hasil.aiGagal) {
@@ -120,27 +116,44 @@ export function useCheckWizard({ onSelesai }) {
       setStep(0)
     }
     if (hasil.info) setInfo(hasil.info)
-    if (hasil.selesai && onSelesaiRef.current) onSelesaiRef.current()
+    if (hasil.selesai && onSelesai) onSelesai()
     window.scrollTo({ top: 0 })
-  }, [])
+  }
 
   useEffect(() => {
     let aktif = true
-    Promise.all([api.opsi(), api.sesiAktif()])
-      .then(([responOpsi, responSesi]) => {
+
+    async function muatAwal() {
+      try {
+        const permintaanOpsi = api.opsi()
+        const permintaanSesi = api.sesiAktif()
+        const responOpsi = await permintaanOpsi
+        const responSesi = await permintaanSesi
         if (!aktif) return
+
         setOpsi(responOpsi.data)
-        terapkan(responSesi)
-      })
-      .catch((error) => {
+
+        const hasil = bacaRespon(responSesi)
+        if (hasil && hasil.phase) {
+          setPhase(hasil.phase)
+          setSesiId(hasil.sesiId)
+          setData(hasil.data)
+        } else {
+          setPhase('form')
+        }
+      } catch (error) {
         if (!aktif) return
         setGalat(error.message)
         setPhase('form')
-      })
+      }
+    }
+
+    muatAwal()
+
     return () => {
       aktif = false
     }
-  }, [terapkan])
+  }, [])
 
   const update = (patch) => setAnswers((prev) => ({ ...prev, ...patch }))
 
@@ -225,7 +238,7 @@ export function useCheckWizard({ onSelesai }) {
     })
 
   const sedangBerjalan = phase === 'analisa' || phase === 'identitas' || phase === 'keputusan' || phase === 'pertanyaan'
-  const hasProgress = sedangBerjalan || (phase === 'form' && (Boolean(answers.photoFile) || step > 0))
+  const hasProgress = sedangBerjalan || (phase === 'form' && (Boolean(answers.photoFile) || Boolean(answers.foodName.trim()) || step > 0))
 
   return {
     answers,

@@ -41,14 +41,33 @@ export const HASIL_CEK_LABELS = {
   tanpa_aturan: 'Belum ada batas waktu dari referensi',
 }
 
-export const isColdStorage = (suhu) => suhu === 'dingin' || suhu === 'freezer'
+export function isColdStorage(suhu) {
+  return suhu === 'dingin' || suhu === 'freezer'
+}
 
-export const getSuhu = (id) => SUHU_OPTIONS.find((s) => s.id === id) || null
-export const getTempat = (id) => TEMPAT_OPTIONS.find((t) => t.id === id) || null
-export const getPreRoom = (id) => PRE_ROOM_OPTIONS.find((p) => p.id === id) || null
+function cariId(daftar, id) {
+  for (const item of daftar) {
+    if (item.id === id) return item
+  }
+  return null
+}
+
+export function getSuhu(id) {
+  return cariId(SUHU_OPTIONS, id)
+}
+
+export function getTempat(id) {
+  return cariId(TEMPAT_OPTIONS, id)
+}
+
+export function getPreRoom(id) {
+  return cariId(PRE_ROOM_OPTIONS, id)
+}
 
 export function labelOpsi(opsi, jenis, kode) {
   if (!opsi || !opsi[jenis]) return kode
-  const item = opsi[jenis].find((o) => o.kode === kode)
-  return item ? item.label : kode
+  for (const item of opsi[jenis]) {
+    if (item.kode === kode) return item.label
+  }
+  return kode
 }

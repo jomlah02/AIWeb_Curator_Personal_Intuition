@@ -28,8 +28,15 @@ function StepIdentitas({ data, opsi, sibuk, onKoreksi, onKonfirmasi }) {
   const [bukaKoreksi, setBukaKoreksi] = useState(false)
   const [namaKoreksi, setNamaKoreksi] = useState('')
 
-  const ubah = (indeks, patch) =>
-    setKomponen((prev) => prev.map((item, i) => (i === indeks ? { ...item, ...patch } : item)))
+  const ubah = (indeks, perubahan) => {
+    const baru = komponen.map((item, i) => {
+      if (i === indeks) {
+        return { ...item, ...perubahan }
+      }
+      return item
+    })
+    setKomponen(baru)
+  }
 
   const kirimKoreksi = () => {
     if (namaKoreksi.trim().length < 2) return

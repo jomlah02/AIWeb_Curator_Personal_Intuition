@@ -74,11 +74,12 @@ class SesiController extends Controller
         }
 
         $data = $request->validate([
-            'foto' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:'.config('cupi.maks_ukuran_foto_kb')],
+            'foto' => ['nullable', 'required_without:nama_makanan', 'file', 'mimes:jpg,jpeg,png,webp', 'max:'.config('cupi.maks_ukuran_foto_kb')],
+            'nama_makanan' => ['nullable', 'required_without:foto', 'string', 'min:2', 'max:100'],
             'waktu_menit' => ['required', 'integer', 'min:1', 'max:525600'],
             'tempat_simpan' => ['required', 'in:terbuka,tertutup'],
             'suhu' => ['required', 'in:freezer,dingin,ruang,panas'],
-            'setuju_kirim_foto_ke_ai' => ['accepted'],
+            'setuju_kirim_foto_ke_ai' => ['exclude_without:foto', 'accepted'],
             'tanggal_spesifik' => ['nullable', 'date', 'before_or_equal:today'],
             'tempat_detail' => ['nullable', 'string', 'max:500'],
             'suhu_angka' => ['nullable', 'numeric', 'between:-50,150'],
@@ -87,10 +88,12 @@ class SesiController extends Controller
             'detail_tambahan' => ['nullable', 'string', 'max:1000'],
             'panas_terus_terjaga' => ['nullable', 'in:0,1,true,false'],
         ], [
-            'foto.required' => 'Foto makanan wajib diunggah.',
+            'foto.required_without' => 'Isi salah satu: foto makanan atau nama makanan.',
+            'nama_makanan.required_without' => 'Isi salah satu: foto makanan atau nama makanan.',
+            'nama_makanan.min' => 'Nama makanan minimal 2 huruf.',
             'foto.mimes' => 'Foto harus berformat JPG, PNG, atau WEBP.',
             'foto.max' => 'Ukuran foto maksimal 5 MB.',
-            'setuju_kirim_foto_ke_ai.accepted' => 'Kamu perlu menyetujui foto dikirim ke Google Gemini untuk dianalisis.',
+            'setuju_kirim_foto_ke_ai.accepted' => 'Kamu perlu menyetujui foto dikirim ke sistem untuk dianalisis.',
         ]);
 
         $suhu = $data['suhu'];
@@ -110,32 +113,47 @@ class SesiController extends Controller
             }
         }
 
+        $namaMakanan = null;
+        if (isset($data['nama_makanan'])) {
+            $namaMakanan = trim($data['nama_makanan']);
+        }
+
         $disk = config('cupi.foto_disk');
-        $jalurFoto = $request->file('foto')->store('foto-sesi', $disk);
+        $jalurFoto = null;
+        if ($request->hasFile('foto')) {
+            $jalurFoto = $request->file('foto')->store('foto-sesi', $disk);
+        }
 
+        if ($detail === '') {
+            $detail = null;
+        }
+
+        DB::beginTransaction();
         try {
-            $sesi = DB::transaction(function () use ($user, $data, $suhu, $detail, $jalurFoto) {
-                $sesi = ChatSesi::create(['user_id' => $user->id, 'status' => 'berjalan']);
+            $sesi = ChatSesi::create(['user_id' => $user->id, 'status' => 'berjalan']);
 
-                Stage1Input::create([
-                    'chat_sesi_id' => $sesi->id,
-                    'user_id' => $user->id,
-                    'jalur_foto' => $jalurFoto,
-                    'waktu_menit' => $data['waktu_menit'],
-                    'tempat_simpan' => $data['tempat_simpan'],
-                    'suhu' => $suhu,
-                    'tanggal_spesifik' => $data['tanggal_spesifik'] ?? null,
-                    'tempat_detail' => $data['tempat_detail'] ?? null,
-                    'suhu_angka' => $data['suhu_angka'] ?? null,
-                    'kelembaban_simpan' => $data['kelembaban_simpan'] ?? null,
-                    'kelembaban_angka' => $data['kelembaban_angka'] ?? null,
-                    'detail_tambahan' => $detail === '' ? null : $detail,
-                ]);
+            Stage1Input::create([
+                'chat_sesi_id' => $sesi->id,
+                'user_id' => $user->id,
+                'jalur_foto' => $jalurFoto,
+                'nama_makanan' => $namaMakanan,
+                'waktu_menit' => $data['waktu_menit'],
+                'tempat_simpan' => $data['tempat_simpan'],
+                'suhu' => $suhu,
+                'tanggal_spesifik' => $request->input('tanggal_spesifik'),
+                'tempat_detail' => $request->input('tempat_detail'),
+                'suhu_angka' => $request->input('suhu_angka'),
+                'kelembaban_simpan' => $request->input('kelembaban_simpan'),
+                'kelembaban_angka' => $request->input('kelembaban_angka'),
+                'detail_tambahan' => $detail,
+            ]);
 
-                return $sesi;
-            });
+            DB::commit();
         } catch (Throwable $e) {
-            Storage::disk($disk)->delete($jalurFoto);
+            DB::rollBack();
+            if ($jalurFoto !== null) {
+                Storage::disk($disk)->delete($jalurFoto);
+            }
             throw $e;
         }
 
@@ -250,7 +268,8 @@ class SesiController extends Controller
             $hasilCek[] = $this->aturan->cek($input, $item['nama'], $item['kondisi'], $item['teknik']);
         }
 
-        DB::transaction(function () use ($dataSesi, $analisa, $hasilCek) {
+        DB::beginTransaction();
+        try {
             foreach ($hasilCek as $cek) {
                 KomponenMakanan::create([
                     'stage2_id' => $analisa->id,
@@ -262,7 +281,12 @@ class SesiController extends Controller
                     'hasil_cek' => $cek['hasil_cek'],
                 ]);
             }
-        });
+
+            DB::commit();
+        } catch (Throwable $e) {
+            DB::rollBack();
+            throw $e;
+        }
 
         $melewati = $this->sesiService->komponenMelewatiBatas($hasilCek);
 
@@ -362,9 +386,14 @@ class SesiController extends Controller
         $aiKedua = $this->ai->analisaKedua($konteks);
 
         if ($aiKedua === null) {
-            return $this->respon('tidak_bisa_dinilai', 'AI belum bisa menyusun hasil akhir.', [
+            $saran = 'Jawabanmu sudah tersimpan. Coba kirim lagi beberapa saat lagi.';
+            if ($this->ai->sedangSibuk()) {
+                $saran = 'Sistem analisis sedang ramai. Jawabanmu sudah tersimpan, tunggu 1-2 menit lalu coba lagi.';
+            }
+
+            return $this->respon('tidak_bisa_dinilai', 'Sistem belum bisa menyusun hasil akhir.', [
                 'bisa_coba_lagi' => true,
-                'saran' => 'Jawabanmu sudah tersimpan. Coba kirim lagi beberapa saat lagi.',
+                'saran' => $saran,
             ]);
         }
 
@@ -397,20 +426,26 @@ class SesiController extends Controller
         $hasil = $this->ai->analisaPertama($sesi->input, $koreksi);
 
         if ($hasil === null) {
-            return $this->respon('tidak_bisa_dinilai', 'AI belum bisa menganalisis foto ini.', [
+            $saran = 'Coba lagi beberapa saat lagi. Jika tetap gagal, mulai sesi baru dengan foto yang lebih terang dan jelas atau nama makanan yang lebih lengkap.';
+            if ($this->ai->sedangSibuk()) {
+                $saran = 'Sistem analisis sedang ramai. Tunggu 1-2 menit lalu tekan Coba lagi.';
+            }
+
+            return $this->respon('tidak_bisa_dinilai', 'Sistem belum bisa menganalisis makanan ini.', [
                 'bisa_coba_lagi' => true,
-                'saran' => 'Coba lagi beberapa saat lagi. Jika tetap gagal, mulai sesi baru dengan foto yang lebih terang dan jelas.',
+                'saran' => $saran,
             ]);
         }
 
         if ($hasil['bisa_dinilai'] === false) {
-            return $this->respon('tidak_bisa_dinilai', 'Foto belum bisa dinilai.', [
+            return $this->respon('tidak_bisa_dinilai', 'Makanan belum bisa dinilai.', [
                 'bisa_coba_lagi' => true,
                 'saran' => $hasil['saran'],
             ]);
         }
 
         $json = $hasil;
+        $json['ada_foto'] = $sesi->input->jalur_foto !== null;
         if ($koreksi !== null) {
             $json['koreksi_pengguna'] = $koreksi;
         }
@@ -424,6 +459,7 @@ class SesiController extends Controller
             'nama_model' => $this->ai->namaModel('pertama'),
             'versi_prompt' => config('cupi.versi_prompt'),
         ]);
+        $this->sesiService->ingatAnalisaTerakhir($sesi, $analisa);
 
         return $this->respon('konfirmasi_identitas', 'Periksa identitas makanan dan komponennya.', $this->sesiService->dataKonfirmasi($sesi, $analisa));
     }

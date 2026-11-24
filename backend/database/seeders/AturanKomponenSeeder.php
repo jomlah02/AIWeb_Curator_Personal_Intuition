@@ -34,6 +34,8 @@ class AturanKomponenSeeder extends Seeder
         $mentahDiKulkas = [
             ['ayam', 1440, 'Ayam atau unggas mentah di kulkas sebaiknya dimasak atau dibekukan dalam 1–2 hari.'],
             ['daging_sapi', 1440, 'Daging giling mentah bertahan 1–2 hari di kulkas, potongan utuh 3–5 hari. Sistem memakai batas yang paling hati-hati karena jenis potongannya tidak selalu terlihat.'],
+            ['daging_babi', 1440, 'Daging babi giling mentah bertahan 1–2 hari di kulkas, potongan utuh 3–5 hari. Sistem memakai batas yang paling hati-hati karena jenis potongannya tidak selalu terlihat.'],
+            ['daging_kambing', 1440, 'Daging kambing atau domba giling mentah bertahan 1–2 hari di kulkas, potongan utuh 3–5 hari. Sistem memakai batas yang paling hati-hati karena jenis potongannya tidak selalu terlihat.'],
             ['ikan', 1440, 'Ikan mentah di kulkas sebaiknya dimasak atau dibekukan dalam 1–3 hari.'],
             ['cumi', 1440, 'Cumi mentah di kulkas sebaiknya dimasak atau dibekukan dalam 1–3 hari.'],
             ['udang', 4320, 'Udang mentah di kulkas sebaiknya dimasak atau dibekukan dalam 3–5 hari.'],

@@ -6,6 +6,8 @@ return [
 
     'timeout' => (int) env('AI_TIMEOUT', 60),
 
+    'level_berpikir' => env('AI_LEVEL_BERPIKIR', 'low'),
+
     'base_url' => 'https://generativelanguage.googleapis.com/v1beta/models',
 
     'pertama' => [

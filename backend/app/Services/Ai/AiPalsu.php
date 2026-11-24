@@ -6,12 +6,52 @@ use App\Models\Stage1Input;
 
 class AiPalsu
 {
+    private const KATA_KUNCI = [
+        'nasi' => 'nasi',
+        'bubur' => 'bubur',
+        'mi' => 'mi',
+        'mie' => 'mi',
+        'bihun' => 'bihun',
+        'roti' => 'roti',
+        'kue' => 'kue',
+        'telur' => 'telur',
+        'ikan' => 'ikan',
+        'ayam' => 'ayam',
+        'bebek' => 'ayam',
+        'sapi' => 'daging_sapi',
+        'rendang' => 'daging_sapi',
+        'babi' => 'daging_babi',
+        'shiobak' => 'daging_babi',
+        'samcan' => 'daging_babi',
+        'kambing' => 'daging_kambing',
+        'bakso' => 'daging_olahan',
+        'sosis' => 'daging_olahan',
+        'nugget' => 'daging_olahan',
+        'udang' => 'udang',
+        'cumi' => 'cumi',
+        'kerang' => 'kerang',
+        'kepiting' => 'kerang',
+        'tahu' => 'tahu',
+        'tempe' => 'tempe',
+        'kentang' => 'umbi',
+        'singkong' => 'umbi',
+        'sayur' => 'sayur',
+        'buah' => 'buah',
+        'sambal' => 'sambal',
+    ];
+
     public function analisaPertama(Stage1Input $input, ?string $koreksi): ?array
     {
-        $nama = 'Nasi putih dan ayam goreng';
+        $namaPengguna = $input->nama_makanan;
         if ($koreksi !== null) {
-            $nama = $koreksi;
+            $namaPengguna = $koreksi;
         }
+
+        if ($namaPengguna !== null) {
+            return $this->dariNama($namaPengguna, $input->jalur_foto !== null);
+        }
+
+        $nama = 'Nasi putih dan ayam goreng';
 
         return [
             'bisa_dinilai' => true,
@@ -88,6 +128,69 @@ class AiPalsu
             ],
             'ide_olah_ulang' => $ide,
             'sumber_ids' => $konteks['sumber_ids'],
+        ];
+    }
+
+    private function dariNama(string $nama, bool $adaFoto): array
+    {
+        $kodeKomponen = [];
+        $namaKecil = strtolower($nama);
+        $namaKecil = str_replace([',', '.', ':', '/', '-', '+', '&'], ' ', $namaKecil);
+        $kata = explode(' ', $namaKecil);
+
+        foreach ($kata as $satu) {
+            if (! isset(self::KATA_KUNCI[$satu])) {
+                continue;
+            }
+
+            $kode = self::KATA_KUNCI[$satu];
+            if (! in_array($kode, $kodeKomponen, true) && count($kodeKomponen) < 3) {
+                $kodeKomponen[] = $kode;
+            }
+        }
+
+        if (count($kodeKomponen) === 0) {
+            $kodeKomponen[] = 'lainnya';
+        }
+
+        $komponen = [];
+        $pertanyaan = [];
+
+        foreach ($kodeKomponen as $indeks => $kode) {
+            $komponen[] = ['nama' => $kode, 'kondisi' => 'basah', 'teknik' => 'lainnya', 'jumlah' => '1 porsi'];
+
+            $pertanyaan[] = $this->pertanyaan($indeks, 'penglihatan', 'Lihat permukaan makanan. Bagaimana tampilannya?', [
+                ['a', 'Sesuai tampilan saat dimasak', 'normal'],
+                ['b', 'Ada bercak berbulu atau warna tidak biasa', 'pembusukan'],
+            ]);
+            $pertanyaan[] = $this->pertanyaan($indeks, 'penciuman', 'Dekatkan makanan sekitar satu jengkal dari hidung. Bagaimana baunya?', [
+                ['a', 'Seperti biasa', 'normal'],
+                ['b', 'Sedikit berbeda dari biasanya', 'waspada'],
+                ['c', 'Asam, tengik, atau busuk', 'pembusukan'],
+            ]);
+            $pertanyaan[] = $this->pertanyaan($indeks, 'tekstur', 'Tekan permukaan dengan sendok bersih. Bagaimana permukaannya?', [
+                ['a', 'Seperti biasa', 'normal'],
+                ['b', 'Licin atau berlendir', 'pembusukan'],
+            ]);
+        }
+
+        $kondisiVisual = 'Tidak ada foto, identitas makanan diambil dari nama yang ditulis pengguna.';
+        if ($adaFoto) {
+            $kondisiVisual = 'AI palsu tidak melihat foto. Komponen ditebak dari nama yang ditulis pengguna.';
+        }
+
+        return [
+            'bisa_dinilai' => true,
+            'saran' => '',
+            'nama_makanan' => $nama,
+            'jenis_makanan' => $kodeKomponen[0],
+            'porsi_orang' => 1,
+            'komponen' => $komponen,
+            'kondisi_visual' => $kondisiVisual,
+            'tanda_pembusukan_visual' => false,
+            'jamur_terlihat' => false,
+            'ketidaksesuaian_data' => [],
+            'pertanyaan' => $pertanyaan,
         ];
     }
 

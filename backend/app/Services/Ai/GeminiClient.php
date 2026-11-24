@@ -8,8 +8,11 @@ use Illuminate\Support\Facades\Log;
 
 class GeminiClient
 {
+    public $sibuk = false;
+
     public function kirim(string $slot, string $prompt, ?array $gambar, array $skema): ?array
     {
+        $this->sibuk = false;
         $apiKey = config('ai.'.$slot.'.api_key');
         $model = config('ai.'.$slot.'.model');
 
@@ -32,6 +35,16 @@ class GeminiClient
 
         $alamat = config('ai.base_url').'/'.$model.':generateContent';
 
+        $pengaturan = [
+            'responseMimeType' => 'application/json',
+            'responseSchema' => $skema,
+            'temperature' => 0.2,
+        ];
+
+        if (! empty(config('ai.level_berpikir'))) {
+            $pengaturan['thinkingConfig'] = ['thinkingLevel' => config('ai.level_berpikir')];
+        }
+
         try {
             $respon = Http::timeout(config('ai.timeout'))
                 ->withHeaders(['x-goog-api-key' => $apiKey])
@@ -39,19 +52,19 @@ class GeminiClient
                     'contents' => [
                         ['role' => 'user', 'parts' => $bagian],
                     ],
-                    'generationConfig' => [
-                        'responseMimeType' => 'application/json',
-                        'responseSchema' => $skema,
-                        'temperature' => 0.2,
-                    ],
+                    'generationConfig' => $pengaturan,
                 ]);
         } catch (Exception $e) {
+            $this->sibuk = true;
             Log::warning('Gemini tidak bisa dihubungi.', ['slot' => $slot, 'galat' => $e->getMessage()]);
 
             return null;
         }
 
         if ($respon->failed()) {
+            if (in_array($respon->status(), [429, 500, 503, 504])) {
+                $this->sibuk = true;
+            }
             Log::warning('Gemini mengembalikan galat.', ['slot' => $slot, 'status' => $respon->status()]);
 
             return null;

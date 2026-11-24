@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Notifications\LinkResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\PersonalAccessToken;
 use Tests\TestCase;
 
@@ -96,5 +98,58 @@ class AuthTest extends TestCase
         $this->denganToken($token)->getJson('/api/user')
             ->assertOk()
             ->assertJsonPath('data.user.id', $user->id);
+    }
+
+    public function test_lupa_password_mengirim_link_dan_reset_berhasil(): void
+    {
+        Notification::fake();
+        [$user, $tokenLama] = $this->buatPengguna();
+
+        $this->postJson('/api/lupa-password', ['email' => strtoupper($user->email)])
+            ->assertOk()
+            ->assertJsonPath('status', 'berhasil');
+
+        Notification::assertSentTo($user, LinkResetPassword::class);
+        $tokenReset = Notification::sent($user, LinkResetPassword::class)->first()->token;
+
+        $this->postJson('/api/reset-password', [
+            'token' => $tokenReset,
+            'email' => $user->email,
+            'password' => 'passwordbaru1',
+            'password_confirmation' => 'passwordbaru1',
+        ])->assertOk()->assertJsonPath('status', 'berhasil');
+
+        $this->assertSame(0, PersonalAccessToken::count());
+        $this->postJson('/api/login', ['email' => $user->email, 'password' => 'passwordbaru1'])->assertOk();
+
+        $this->postJson('/api/reset-password', [
+            'token' => $tokenReset,
+            'email' => $user->email,
+            'password' => 'passwordbaru2',
+            'password_confirmation' => 'passwordbaru2',
+        ])->assertStatus(422)->assertJsonPath('status', 'token_tidak_valid');
+    }
+
+    public function test_lupa_password_email_tidak_terdaftar_tetap_berhasil(): void
+    {
+        Notification::fake();
+
+        $this->postJson('/api/lupa-password', ['email' => 'tidakada@contoh.test'])
+            ->assertOk()
+            ->assertJsonPath('status', 'berhasil');
+
+        Notification::assertNothingSent();
+    }
+
+    public function test_reset_password_token_salah_ditolak(): void
+    {
+        [$user] = $this->buatPengguna();
+
+        $this->postJson('/api/reset-password', [
+            'token' => 'token-asal',
+            'email' => $user->email,
+            'password' => 'passwordbaru1',
+            'password_confirmation' => 'passwordbaru1',
+        ])->assertStatus(422)->assertJsonPath('status', 'token_tidak_valid');
     }
 }

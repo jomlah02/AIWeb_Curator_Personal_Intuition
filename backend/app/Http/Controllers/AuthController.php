@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Notifications\LinkResetPassword;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
 
 class AuthController extends Controller
 {
@@ -50,6 +52,45 @@ class AuthController extends Controller
             'token' => $token,
             'user' => $this->dataUser($user),
         ]);
+    }
+
+    public function lupaPassword(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'email' => ['required', 'string', 'email'],
+        ]);
+
+        $user = User::where('email', strtolower($data['email']))->first();
+
+        if ($user !== null) {
+            $token = Password::createToken($user);
+            $user->notify(new LinkResetPassword($token));
+        }
+
+        return $this->respon('berhasil', 'Kalau email itu terdaftar, link reset password sudah dikirim. Cek kotak masuk emailmu.');
+    }
+
+    public function resetPassword(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'token' => ['required', 'string'],
+            'email' => ['required', 'string', 'email'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $user = User::where('email', strtolower($data['email']))->first();
+
+        if ($user === null || ! Password::tokenExists($user, $data['token'])) {
+            return $this->respon('token_tidak_valid', 'Link reset tidak valid atau sudah kedaluwarsa. Minta link baru.', [], 422);
+        }
+
+        $user->password = $data['password'];
+        $user->save();
+
+        Password::deleteToken($user);
+        $user->tokens()->delete();
+
+        return $this->respon('berhasil', 'Password berhasil diganti. Silakan masuk dengan password baru.');
     }
 
     public function logout(Request $request): JsonResponse

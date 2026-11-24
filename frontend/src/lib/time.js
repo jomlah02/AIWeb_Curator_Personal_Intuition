@@ -2,10 +2,11 @@ export const HOUR = 60 * 60 * 1000
 export const MINUTE = 60 * 1000
 const DAY = 24 * HOUR
 
-const timeFmt = (ms) =>
-  new Date(ms).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+function timeFmt(ms) {
+  return new Date(ms).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+}
 
-const startOfDay = (ms) => {
+function startOfDay(ms) {
   const d = new Date(ms)
   d.setHours(0, 0, 0, 0)
   return d.getTime()
@@ -60,17 +61,28 @@ export const COOKED_TIME_LABELS = {
 
 export function getCookedTimeOptions(now) {
   const today = startOfDay(now)
-  const at = (dayOffset, hour) => today + dayOffset * DAY + hour * HOUR
+
+  function jam(hariKe, pukul) {
+    return today + hariKe * DAY + pukul * HOUR
+  }
+
   const options = [
-    { id: 'just_now', value: now - 0.5 * HOUR },
-    { id: 'today_morning', value: at(0, 7) },
-    { id: 'today_noon', value: at(0, 12) },
-    { id: 'today_evening', value: at(0, 17) },
-    { id: 'yesterday_noon', value: at(-1, 12) },
-    { id: 'yesterday_evening', value: at(-1, 19) },
-    { id: 'two_days', value: at(-2, 12) },
-  ].map((option) => ({ ...option, label: COOKED_TIME_LABELS[option.id] }))
-  return options.filter((o) => o.id === 'just_now' || o.value < now - HOUR)
+    { id: 'just_now', label: COOKED_TIME_LABELS.just_now, value: now - 0.5 * HOUR },
+    { id: 'today_morning', label: COOKED_TIME_LABELS.today_morning, value: jam(0, 7) },
+    { id: 'today_noon', label: COOKED_TIME_LABELS.today_noon, value: jam(0, 12) },
+    { id: 'today_evening', label: COOKED_TIME_LABELS.today_evening, value: jam(0, 17) },
+    { id: 'yesterday_noon', label: COOKED_TIME_LABELS.yesterday_noon, value: jam(-1, 12) },
+    { id: 'yesterday_evening', label: COOKED_TIME_LABELS.yesterday_evening, value: jam(-1, 19) },
+    { id: 'two_days', label: COOKED_TIME_LABELS.two_days, value: jam(-2, 12) },
+  ]
+
+  const hasil = []
+  for (const option of options) {
+    if (option.id === 'just_now' || option.value < now - HOUR) {
+      hasil.push(option)
+    }
+  }
+  return hasil
 }
 
 export function menitSejak(ms, now) {
@@ -79,11 +91,13 @@ export function menitSejak(ms, now) {
 
 export function toLocalInputValue(ms) {
   const d = new Date(ms)
-  const pad = (n) => String(n).padStart(2, '0')
+  function pad(n) {
+    return String(n).padStart(2, '0')
+  }
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
-export const startOfMonth = (ms) => {
+export function startOfMonth(ms) {
   const d = new Date(ms)
   d.setDate(1)
   d.setHours(0, 0, 0, 0)

@@ -8,6 +8,37 @@ use App\Models\Stage1Input;
 
 class AturanService
 {
+    private $aturanKomponen = null;
+
+    private $aturanGlobal = null;
+
+    private function muatAturan(): void
+    {
+        if ($this->aturanKomponen !== null) {
+            return;
+        }
+
+        $this->aturanKomponen = [];
+        foreach (AturanKomponen::orderBy('id')->get() as $aturan) {
+            $kunci = $this->buatKunci($aturan->nama, $aturan->kondisi, $aturan->teknik, $aturan->suhu);
+            if (! isset($this->aturanKomponen[$kunci])) {
+                $this->aturanKomponen[$kunci] = $aturan;
+            }
+        }
+
+        $this->aturanGlobal = [];
+        foreach (AturanGlobalSuhu::orderBy('id')->get() as $aturan) {
+            if (! isset($this->aturanGlobal[$aturan->suhu])) {
+                $this->aturanGlobal[$aturan->suhu] = $aturan;
+            }
+        }
+    }
+
+    private function buatKunci(string $nama, string $kondisi, string $teknik, string $suhu): string
+    {
+        return $nama.'|'.$kondisi.'|'.$teknik.'|'.$suhu;
+    }
+
     public function cek(Stage1Input $input, string $nama, string $kondisi, string $teknik): array
     {
         $aturan = $this->cariAturan($input->suhu, $nama, $kondisi, $teknik);
@@ -44,11 +75,13 @@ class AturanService
 
     public function cariAturan(string $suhu, string $nama, string $kondisi, string $teknik): array
     {
-        $komponen = AturanKomponen::where('nama', $nama)
-            ->where('kondisi', $kondisi)
-            ->where('teknik', $teknik)
-            ->where('suhu', $suhu)
-            ->first();
+        $this->muatAturan();
+
+        $komponen = null;
+        $kunci = $this->buatKunci($nama, $kondisi, $teknik, $suhu);
+        if (isset($this->aturanKomponen[$kunci])) {
+            $komponen = $this->aturanKomponen[$kunci];
+        }
 
         if ($komponen !== null) {
             return [
@@ -60,7 +93,10 @@ class AturanService
             ];
         }
 
-        $global = AturanGlobalSuhu::where('suhu', $suhu)->first();
+        $global = null;
+        if (isset($this->aturanGlobal[$suhu])) {
+            $global = $this->aturanGlobal[$suhu];
+        }
 
         if ($global === null) {
             return [

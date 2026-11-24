@@ -1,5 +1,6 @@
 const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000/api').replace(/\/$/, '')
 const KUNCI_TOKEN = 'cupi_token'
+const KUNCI_USER = 'cupi_user'
 
 function bacaTokenTersimpan() {
   try {
@@ -28,10 +29,34 @@ export function simpanToken(nilai) {
       sessionStorage.setItem(KUNCI_TOKEN, nilai)
     } else {
       sessionStorage.removeItem(KUNCI_TOKEN)
+      sessionStorage.removeItem(KUNCI_USER)
     }
     return true
   } catch {
     return false
+  }
+}
+
+export function simpanUser(user) {
+  try {
+    if (user) {
+      sessionStorage.setItem(KUNCI_USER, JSON.stringify(user))
+    } else {
+      sessionStorage.removeItem(KUNCI_USER)
+    }
+  } catch {
+    return
+  }
+}
+
+export function bacaUserTersimpan() {
+  if (!token) return null
+  try {
+    const teks = sessionStorage.getItem(KUNCI_USER)
+    if (!teks) return null
+    return JSON.parse(teks)
+  } catch {
+    return null
   }
 }
 
@@ -85,6 +110,8 @@ async function kirim(path, { method = 'GET', json, formData } = {}) {
 export const api = {
   register: (data) => kirim('/register', { method: 'POST', json: data }),
   login: (data) => kirim('/login', { method: 'POST', json: data }),
+  lupaPassword: (email) => kirim('/lupa-password', { method: 'POST', json: { email } }),
+  resetPassword: (data) => kirim('/reset-password', { method: 'POST', json: data }),
   logout: () => kirim('/logout', { method: 'POST' }),
   saya: () => kirim('/user'),
   opsi: () => kirim('/opsi'),
