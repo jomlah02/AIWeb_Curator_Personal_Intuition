@@ -17,6 +17,7 @@ class KomponenMakanan extends Model
         'kondisi',
         'teknik',
         'hasil_cek',
+        'cek_patogen',
     ];
 
     public function analisa(): BelongsTo

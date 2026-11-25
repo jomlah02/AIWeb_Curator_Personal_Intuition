@@ -15,7 +15,6 @@ class AturanKomponen extends Model
         'teknik',
         'suhu',
         'batas_menit',
-        'peringatan_patogen',
         'teks_edukasi',
         'sumber_id',
     ];
@@ -24,7 +23,6 @@ class AturanKomponen extends Model
     {
         return [
             'batas_menit' => 'integer',
-            'peringatan_patogen' => 'boolean',
             'sumber_id' => 'integer',
         ];
     }

@@ -5,11 +5,12 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class AturanGlobalSuhu extends Model
+class AturanPatogen extends Model
 {
-    protected $table = 'aturan_global_suhu';
+    protected $table = 'aturan_patogen';
 
     protected $fillable = [
+        'kondisi',
         'suhu',
         'batas_menit',
         'teks_edukasi',

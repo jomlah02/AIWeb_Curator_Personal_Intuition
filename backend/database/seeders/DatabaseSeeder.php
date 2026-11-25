@@ -12,7 +12,7 @@ class DatabaseSeeder extends Seeder
             OpsiAtributSeeder::class,
             SumberReferensiSeeder::class,
             AturanKomponenSeeder::class,
-            AturanGlobalSuhuSeeder::class,
+            AturanPatogenSeeder::class,
         ]);
     }
 }
