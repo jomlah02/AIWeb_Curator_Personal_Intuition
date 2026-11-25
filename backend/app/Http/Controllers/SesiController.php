@@ -279,6 +279,7 @@ class SesiController extends Controller
                     'kondisi' => $cek['kondisi'],
                     'teknik' => $cek['teknik'],
                     'hasil_cek' => $cek['hasil_cek'],
+                    'cek_patogen' => $cek['cek_patogen'],
                 ]);
             }
 
@@ -288,56 +289,7 @@ class SesiController extends Controller
             throw $e;
         }
 
-        $melewati = $this->sesiService->komponenMelewatiBatas($hasilCek);
-
-        if (count($melewati) === count($hasilCek)) {
-            $this->sesiService->hapus($dataSesi, true);
-
-            return $this->respon('ditolak_aturan', 'Semua komponen sudah melewati batas waktu simpan dan tidak disarankan dimakan. Analisis dihentikan dan data sesi dihapus.', [
-                'komponen_melewati_batas' => $melewati,
-            ]);
-        }
-
-        if (count($melewati) > 0) {
-            $dataSesi->update(['status' => 'menunggu_keputusan']);
-
-            return $this->respon('menunggu_keputusan', config('cupi.teks_keputusan'), [
-                'sesi_id' => $dataSesi->id,
-                'langkah' => 'keputusan',
-                'komponen_melewati_batas' => $melewati,
-            ]);
-        }
-
         return $this->responPertanyaan($dataSesi, $hasilCek);
-    }
-
-    public function keputusan(Request $request, string $sesi): JsonResponse
-    {
-        $dataSesi = $this->sesiService->cariMilik($request->user(), $sesi);
-
-        if ($dataSesi === null) {
-            return $this->responTidakDitemukan();
-        }
-
-        $langkah = $this->sesiService->langkah($dataSesi);
-        if ($langkah !== 'keputusan') {
-            return $this->responUrutanSalah($langkah);
-        }
-
-        $data = $request->validate([
-            'pilihan' => ['required', 'in:lanjut,selesai'],
-        ]);
-
-        if ($data['pilihan'] === 'selesai') {
-            $id = $dataSesi->id;
-            $this->sesiService->hapus($dataSesi, true);
-
-            return $this->respon('sesi_selesai', 'Sesi diselesaikan dan datanya sudah dihapus.', ['sesi_id' => $id]);
-        }
-
-        $dataSesi->update(['status' => 'berjalan']);
-
-        return $this->responPertanyaan($dataSesi, $this->sesiService->hasilCekKomponen($dataSesi));
     }
 
     public function jawaban(Request $request, string $sesi): JsonResponse
@@ -482,15 +434,6 @@ class SesiController extends Controller
             $data['input'] = $input;
 
             return $this->respon('konfirmasi_identitas', 'Periksa identitas makanan dan komponennya.', $data);
-        }
-
-        if ($langkah === 'keputusan') {
-            return $this->respon('menunggu_keputusan', config('cupi.teks_keputusan'), [
-                'sesi_id' => $sesi->id,
-                'langkah' => 'keputusan',
-                'komponen_melewati_batas' => $this->sesiService->komponenMelewatiBatas($this->sesiService->hasilCekKomponen($sesi)),
-                'input' => $input,
-            ]);
         }
 
         if ($langkah === 'pertanyaan') {

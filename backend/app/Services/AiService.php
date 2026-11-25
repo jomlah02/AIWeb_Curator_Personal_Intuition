@@ -176,7 +176,7 @@ class AiService
             '   Contoh: foto hanya berisi babi panggang, jadi komponennya satu saja: nama=daging_babi, kondisi=berlemak, teknik=panggang. Foto nasi campur berisi nasi, ayam goreng, dan telur rebus, jadi komponennya tiga: (nasi, basah, kukus), (ayam, berminyak, goreng), (telur, basah, rebus). Nastar adalah (kue, kering, panggang). Bumbu tabur atau hiasan kecil tidak dihitung sebagai komponen.',
             '   jenis_makanan dan komponen[].nama hanya boleh memakai kode ini: '.$this->daftarKode($opsi['nama']).'. Bahan yang belum dimasak memakai teknik tanpa_teknik. Jika tidak ada kode yang cocok, pakai lainnya.',
             '3b. komponen hanya berisi bahan yang benar-benar terlihat di foto, atau yang memang bagian dari makanan yang disebut pengguna. Jangan menambahkan nasi, ayam, atau bahan lain yang tidak terlihat dan tidak disebut. Paling banyak '.config('cupi.maks_komponen').' komponen.',
-            '4. komponen[].kondisi hanya boleh memakai kode ini: '.$this->daftarKode($opsi['kondisi']),
+            '4. komponen[].kondisi hanya boleh memakai kode ini: '.$this->daftarKode($opsi['kondisi']).'. Kondisi menggambarkan kadar air. Pakai kering hanya untuk bahan yang benar-benar rendah air, misalnya roti, kerupuk, kue kering, meses, selai cokelat atau selai buah kemasan, dan madu. Makanan lembap atau berkuah tidak boleh diberi kondisi kering. Pakai utuh hanya untuk buah atau sayur mentah yang masih utuh, belum dipotong, dikupas, atau dimasak. Buah atau sayur yang sudah dipotong memakai basah. Tauge tidak pernah utuh.',
             '5. komponen[].teknik hanya boleh memakai kode ini: '.$this->daftarKode($opsi['teknik']),
             '6. porsi_orang adalah perkiraan jumlah orang yang bisa makan dari porsi di foto, minimal 1.',
             '7. kondisi_visual menjelaskan singkat apa yang terlihat. tanda_pembusukan_visual=true jika terlihat lendir, perubahan warna yang tidak wajar, atau jamur. jamur_terlihat=true jika ada jamur.',
@@ -194,6 +194,8 @@ class AiService
             '14. Setiap opsi punya kode pendek (a, b, c) dan sinyal: normal, waspada, atau pembusukan. Pilihan "tidak yakin" ditambahkan oleh sistem, jangan dibuat.',
             '15. bahaya_diukur selalu "pembusukan".',
             '16. Jangan memakai kata "aman", "pasti aman", "pasti basi", atau "pasti layak".',
+            '17. tempat_lazim menilai apakah makanan disimpan atau berasal dari tempat yang lazim untuk makanan. Periksa tempat_detail, detail_tambahan, dan foto. Isi tempat_lazim=false jika makanan berada di atau berasal dari got, selokan, tempat sampah, lantai, tanah, toilet, atau tercampur bahan kimia dan kotoran. Meja, lemari, kulkas, freezer, rice cooker, penghangat makanan, dan wadah makanan adalah tempat lazim. Jika tidak ada petunjuk, isi tempat_lazim=true.',
+            '18. alasan_tempat berisi satu kalimat alasan penilaian tempat_lazim.',
             '',
             'Data dari pengguna:',
             json_encode($dataPengguna, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT),
@@ -211,16 +213,25 @@ class AiService
     {
         $aturanOlahUlang = '8. ide_olah_ulang harus berupa daftar kosong.';
         if ($konteks['boleh_olah_ulang']) {
-            $aturanOlahUlang = '8. ide_olah_ulang berisi paling banyak 3 ide olah ulang. Setiap ide harus memanaskan makanan sampai benar-benar panas.';
+            $aturanOlahUlang = '8. ide_olah_ulang berisi paling banyak 3 ide olah ulang. Setiap ide harus memanaskan makanan sampai benar-benar panas merata.';
+            if ($konteks['risiko_patogen_terlewati']) {
+                $aturanOlahUlang = $aturanOlahUlang.' Batas waktu patogen sudah terlewati, jadi jangan menulis bahwa memanaskan ulang menghilangkan semua risiko.';
+            }
+        }
+
+        $aturanPemanfaatan = '9. saran_pemanfaatan harus berupa daftar kosong.';
+        if ($konteks['boleh_pemanfaatan']) {
+            $aturanPemanfaatan = '9. saran_pemanfaatan berisi paling banyak 3 cara memanfaatkan makanan ini SELAIN dimakan, supaya tidak menjadi sampah. Pilihan yang boleh: kompos (termasuk Takakura) dan maggot BSF sebagai pengurai sampah. Eco-enzyme hanya untuk kulit atau sisa buah dan sayur segar, bukan makanan matang yang basi. Jangan menyarankan pakan ternak atau hewan peliharaan. Jika maggot BSF disarankan, tulis bahwa maggotnya tidak untuk pakan. Jika tempat.lazim=false, sarankan kompos saja atau dibuang ke tempat sampah organik.';
         }
 
         $data = $konteks;
-        unset($data['sumber'], $data['sumber_ids'], $data['boleh_olah_ulang']);
+        unset($data['sumber'], $data['sumber_ids'], $data['boleh_olah_ulang'], $data['boleh_pemanfaatan']);
 
         $baris = [
             'Kamu adalah asisten AIWeb-CuPI. Susun ringkasan hasil akhir dari data di bawah. Kamu bukan pendeteksi patogen dan bukan penentu keputusan.',
-            'Estimasi dari sistem adalah "'.$konteks['estimasi_backend'].'". saran_estimasi hanya boleh sama atau lebih hati-hati.',
-            'Urutan dari paling hati-hati: melewati_batas_waktu_simpan, tidak_disarankan_dimakan, perlu_waspada, tidak_ditemukan_tanda_bahaya.',
+            'Estimasi menjawab pertanyaan "apakah makanan ini basi atau tidak layak dimakan". Estimasi dari sistem adalah "'.$konteks['estimasi_backend'].'". saran_estimasi hanya boleh sama atau lebih hati-hati.',
+            'Urutan dari paling hati-hati: tidak_layak_dimakan, perlu_waspada, tidak_ditemukan_tanda_basi.',
+            'Risiko patogen (risiko_patogen_terlewati dan cek_patogen) adalah pengingat terpisah. Jangan memakainya untuk mengubah saran_estimasi, tetapi boleh disebut di ringkasan dan risiko_umum.',
             'Kembalikan JSON sesuai skema. Ikuti aturan berikut:',
             '1. ringkasan berisi 2 sampai 3 kalimat.',
             '2. perbandingan_ai_curator membandingkan pengamatan foto dengan jawaban pengguna.',
@@ -230,8 +241,10 @@ class AiService
             '6. perbandingan_penyimpanan membandingkan cara simpan yang sesuai rekomendasi dengan yang tidak.',
             '7. rekomendasi_penyimpanan berisi saran penyimpanan.',
             $aturanOlahUlang,
-            '9. sumber_ids hanya boleh memakai id dari daftar sumber di bawah. Jangan membuat sumber baru.',
-            '10. Jangan memakai kata "aman", "pasti aman", "pasti basi", atau "pasti layak". Jangan menyatakan makanan bebas patogen.',
+            $aturanPemanfaatan,
+            '10. batas_simpan_saran: jika salah satu sumber di daftar memberi lama simpan yang cocok untuk makanan dan cara simpan ini, isi menit dengan total lama simpan sejak dimasak atau dibeli (dalam menit) dan sumber_id dengan id sumber itu. Jika tidak ada sumber yang cocok, isi menit=0 dan sumber_id=0.',
+            '11. sumber_ids hanya boleh memakai id dari daftar sumber di bawah. Jangan membuat sumber baru.',
+            '12. Jangan memakai kata "aman", "pasti aman", "pasti basi", atau "pasti layak". Jangan menyatakan makanan bebas patogen.',
             '',
             'Data:',
             json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT),
@@ -290,6 +303,8 @@ class AiService
                 'kondisi_visual' => ['type' => 'STRING'],
                 'tanda_pembusukan_visual' => ['type' => 'BOOLEAN'],
                 'jamur_terlihat' => ['type' => 'BOOLEAN'],
+                'tempat_lazim' => ['type' => 'BOOLEAN'],
+                'alasan_tempat' => ['type' => 'STRING'],
                 'ketidaksesuaian_data' => ['type' => 'ARRAY', 'items' => ['type' => 'STRING']],
                 'pertanyaan' => [
                     'type' => 'ARRAY',
@@ -318,6 +333,8 @@ class AiService
                 'kondisi_visual',
                 'tanda_pembusukan_visual',
                 'jamur_terlihat',
+                'tempat_lazim',
+                'alasan_tempat',
                 'ketidaksesuaian_data',
                 'pertanyaan',
             ],
@@ -347,6 +364,15 @@ class AiService
                 ],
                 'rekomendasi_penyimpanan' => $daftarTeks,
                 'ide_olah_ulang' => $daftarTeks,
+                'saran_pemanfaatan' => $daftarTeks,
+                'batas_simpan_saran' => [
+                    'type' => 'OBJECT',
+                    'properties' => [
+                        'menit' => ['type' => 'INTEGER'],
+                        'sumber_id' => ['type' => 'INTEGER'],
+                    ],
+                    'required' => ['menit', 'sumber_id'],
+                ],
                 'sumber_ids' => ['type' => 'ARRAY', 'items' => ['type' => 'INTEGER']],
             ],
             'required' => [
@@ -359,6 +385,8 @@ class AiService
                 'perbandingan_penyimpanan',
                 'rekomendasi_penyimpanan',
                 'ide_olah_ulang',
+                'saran_pemanfaatan',
+                'batas_simpan_saran',
                 'sumber_ids',
             ],
         ];

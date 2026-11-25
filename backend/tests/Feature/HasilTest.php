@@ -40,7 +40,8 @@ class HasilTest extends TestCase
             ->assertOk()
             ->assertJsonCount(1, 'data.hasil')
             ->assertJsonPath('data.hasil.0.id', $hasilId)
-            ->assertJsonPath('data.hasil.0.estimasi.kode', 'tidak_ditemukan_tanda_bahaya');
+            ->assertJsonPath('data.hasil.0.estimasi.kode', 'tidak_ditemukan_tanda_basi')
+            ->assertJsonPath('data.hasil.0.patogen_terlewati', false);
 
         $this->denganToken($token)->getJson('/api/hasil/'.$hasilId)
             ->assertOk()

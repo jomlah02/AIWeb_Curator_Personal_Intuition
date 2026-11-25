@@ -88,6 +88,7 @@ class ValidasiAiTest extends TestCase
     {
         $data = (new AiPalsu)->analisaKedua([
             'boleh_olah_ulang' => true,
+            'boleh_pemanfaatan' => false,
             'estimasi_backend' => 'perlu_waspada',
             'sumber_ids' => [1, 999],
         ]);
@@ -99,5 +100,37 @@ class ValidasiAiTest extends TestCase
         $this->assertSame('Simpan di kulkas.', $hasil['ringkasan']);
         $this->assertSame(['Risiko bakteri tetap ada.'], $hasil['risiko_umum']);
         $this->assertSame([1], $hasil['sumber_ids']);
+    }
+
+    public function test_saran_batas_simpan_ditolak_jika_sumbernya_tidak_ada(): void
+    {
+        $data = (new AiPalsu)->analisaKedua([
+            'boleh_olah_ulang' => true,
+            'boleh_pemanfaatan' => false,
+            'estimasi_backend' => 'perlu_waspada',
+            'sumber_ids' => [1, 2],
+        ]);
+
+        $data['batas_simpan_saran'] = ['menit' => 4320, 'sumber_id' => 2];
+        $this->assertSame(['menit' => 4320, 'sumber_id' => 2], app(ValidasiAiService::class)->validasiKedua($data, [1, 2])['batas_simpan_saran']);
+
+        $data['batas_simpan_saran'] = ['menit' => 4320, 'sumber_id' => 999];
+        $this->assertNull(app(ValidasiAiService::class)->validasiKedua($data, [1, 2])['batas_simpan_saran']);
+
+        $data['batas_simpan_saran'] = ['menit' => 0, 'sumber_id' => 0];
+        $this->assertNull(app(ValidasiAiService::class)->validasiKedua($data, [1, 2])['batas_simpan_saran']);
+    }
+
+    public function test_tempat_lazim_dianggap_benar_jika_tidak_diisi_ai(): void
+    {
+        $data = $this->dataPertama();
+        unset($data['tempat_lazim']);
+
+        $hasil = app(ValidasiAiService::class)->validasiPertama($data, app(AiService::class)->daftarOpsi());
+        $this->assertTrue($hasil['tempat_lazim']);
+
+        $data['tempat_lazim'] = false;
+        $hasil = app(ValidasiAiService::class)->validasiPertama($data, app(AiService::class)->daftarOpsi());
+        $this->assertFalse($hasil['tempat_lazim']);
     }
 }

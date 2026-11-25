@@ -43,10 +43,6 @@ class SesiService
             return 'selesai';
         }
 
-        if ($sesi->status === 'menunggu_keputusan') {
-            return 'keputusan';
-        }
-
         $analisa = $this->analisaTerakhir($sesi);
         if ($analisa === null) {
             return 'analisa';
@@ -124,31 +120,11 @@ class SesiService
         foreach ($analisa->komponen()->orderBy('id')->get() as $komponen) {
             $cek = $this->aturan->cek($input, $komponen->nama, $komponen->kondisi, $komponen->teknik);
             $cek['hasil_cek'] = $komponen->hasil_cek;
+            $cek['cek_patogen'] = $komponen->cek_patogen;
             $hasil[] = $cek;
         }
 
         return $hasil;
-    }
-
-    public function komponenMelewatiBatas(array $hasilCek): array
-    {
-        $daftar = [];
-
-        foreach ($hasilCek as $cek) {
-            if ($cek['hasil_cek'] !== 'melewati_batas') {
-                continue;
-            }
-
-            $daftar[] = [
-                'nama' => $cek['nama'],
-                'kondisi' => $cek['kondisi'],
-                'teknik' => $cek['teknik'],
-                'batas_menit' => $cek['batas_menit'],
-                'teks_edukasi' => $cek['teks_edukasi'],
-            ];
-        }
-
-        return $daftar;
     }
 
     public function pertanyaanAktif(ChatSesi $sesi, array $hasilCek): array
@@ -165,9 +141,6 @@ class SesiService
             $indeks = $pertanyaan['komponen_ke'];
 
             if (! isset($hasilCek[$indeks])) {
-                continue;
-            }
-            if ($hasilCek[$indeks]['hasil_cek'] === 'melewati_batas') {
                 continue;
             }
             if ($jamurTerlihat && $pertanyaan['indera'] === 'penciuman') {

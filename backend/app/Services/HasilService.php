@@ -12,17 +12,15 @@ use Throwable;
 class HasilService
 {
     public const TINGKAT = [
-        'melewati_batas_waktu_simpan' => 1,
-        'tidak_disarankan_dimakan' => 2,
-        'perlu_waspada' => 3,
-        'tidak_ditemukan_tanda_bahaya' => 4,
+        'tidak_layak_dimakan' => 1,
+        'perlu_waspada' => 2,
+        'tidak_ditemukan_tanda_basi' => 3,
     ];
 
     public const LABEL = [
-        'melewati_batas_waktu_simpan' => 'Melewati batas waktu simpan',
-        'tidak_disarankan_dimakan' => 'Tidak disarankan dimakan',
+        'tidak_layak_dimakan' => 'Tidak layak dimakan',
         'perlu_waspada' => 'Perlu waspada',
-        'tidak_ditemukan_tanda_bahaya' => 'Tidak ditemukan tanda bahaya dari informasi yang diberikan',
+        'tidak_ditemukan_tanda_basi' => 'Tidak ditemukan tanda basi dari informasi yang diberikan',
     ];
 
     private AturanService $aturan;
@@ -35,9 +33,10 @@ class HasilService
     public function estimasiBackend(array $hasilCek, array $pertanyaan, array $jawaban, array $analisa): string
     {
         $kandidat = [
-            $this->estimasiAturan($hasilCek),
+            $this->estimasiMasaSimpan($hasilCek),
             $this->estimasiCurator($pertanyaan, $jawaban),
             $this->estimasiFoto($analisa),
+            $this->estimasiTempat($analisa),
         ];
 
         if (count($analisa['ketidaksesuaian_data']) > 0) {
@@ -53,12 +52,21 @@ class HasilService
 
     public function bolehOlahUlang(string $estimasi): bool
     {
-        return self::TINGKAT[$estimasi] >= self::TINGKAT['perlu_waspada'];
+        return $estimasi !== 'tidak_layak_dimakan';
     }
 
-    public function bolehDonasi(string $estimasi, int $porsi): bool
+    public function bolehPemanfaatan(string $estimasi): bool
     {
-        if ($estimasi !== 'tidak_ditemukan_tanda_bahaya') {
+        return $estimasi === 'tidak_layak_dimakan';
+    }
+
+    public function bolehDonasi(string $estimasi, int $porsi, array $hasilCek): bool
+    {
+        if ($estimasi !== 'tidak_ditemukan_tanda_basi') {
+            return false;
+        }
+
+        if ($this->adaYangMelewati($hasilCek, 'hasil_cek') || $this->adaYangMelewati($hasilCek, 'cek_patogen')) {
             return false;
         }
 
@@ -88,8 +96,10 @@ class HasilService
                 'nama' => $cek['nama'],
                 'kondisi' => $cek['kondisi'],
                 'teknik' => $cek['teknik'],
-                'hasil_cek' => $cek['hasil_cek'],
-                'batas_menit' => $cek['batas_menit'],
+                'cek_masa_simpan' => $cek['hasil_cek'],
+                'batas_masa_simpan_menit' => $cek['batas_menit'],
+                'cek_patogen' => $cek['cek_patogen'],
+                'batas_patogen_menit' => $cek['batas_patogen_menit'],
             ];
         }
 
@@ -98,14 +108,18 @@ class HasilService
         return [
             'estimasi_backend' => $estimasi,
             'boleh_olah_ulang' => $this->bolehOlahUlang($estimasi),
+            'boleh_pemanfaatan' => $this->bolehPemanfaatan($estimasi),
+            'risiko_patogen_terlewati' => $this->adaYangMelewati($hasilCek, 'cek_patogen'),
             'nama_makanan' => $analisa->nama_makanan,
             'porsi_orang' => $analisa->porsi_orang,
             'penyimpanan' => [
                 'lama_disimpan_menit' => $input->waktu_menit,
                 'tempat_simpan' => $input->tempat_simpan,
                 'suhu_simpan' => $input->suhu,
+                'tempat_detail' => $input->tempat_detail,
                 'detail_tambahan' => $input->detail_tambahan,
             ],
+            'tempat' => $this->dataTempat($analisa->json_mentah),
             'pengamatan_foto' => [
                 'ada_foto' => $input->jalur_foto !== null,
                 'kondisi_visual' => $analisa->json_mentah['kondisi_visual'],
@@ -129,6 +143,18 @@ class HasilService
             $ide = array_slice($aiKedua['ide_olah_ulang'], 0, config('cupi.maks_ide_olah_ulang'));
         }
 
+        $pemanfaatan = [];
+        if ($this->bolehPemanfaatan($estimasi)) {
+            $pemanfaatan = array_slice($aiKedua['saran_pemanfaatan'], 0, config('cupi.maks_saran_pemanfaatan'));
+        }
+
+        $pengingat = $this->batasPengingat($estimasi, $hasilCek, $input->waktu_menit, $aiKedua['batas_simpan_saran']);
+
+        $ingatkanPada = null;
+        if ($pengingat !== null) {
+            $ingatkanPada = now()->addMinutes($pengingat['menit']);
+        }
+
         $json = [
             'nama_makanan' => $analisa->nama_makanan,
             'porsi_orang' => $analisa->porsi_orang,
@@ -140,10 +166,12 @@ class HasilService
                 'catatan' => $aiKedua['perbandingan_ai_curator'],
             ],
             'ketidaksesuaian' => $this->daftarKetidaksesuaian($pertanyaan, $jawaban, $analisa->json_mentah, $aiKedua),
+            'tempat' => $this->dataTempat($analisa->json_mentah),
             'informasi_gizi' => $aiKedua['informasi_gizi'],
             'risiko_umum' => $aiKedua['risiko_umum'],
             'peringatan_patogen' => config('cupi.peringatan_patogen'),
-            'estimasi_sisa_umur' => $this->sisaUmur($estimasi, $hasilCek, $input->waktu_menit),
+            'risiko_patogen' => $this->risikoPatogen($hasilCek),
+            'estimasi_sisa_umur' => $this->sisaUmur($estimasi, $hasilCek, $pengingat),
             'perbandingan_penyimpanan' => [
                 'batas' => [
                     ['suhu' => 'ruang', 'batas_menit' => $this->aturan->batasTerketatUntukSuhu($hasilCek, 'ruang')],
@@ -154,7 +182,8 @@ class HasilService
             ],
             'rekomendasi_penyimpanan' => $aiKedua['rekomendasi_penyimpanan'],
             'ide_olah_ulang' => $ide,
-            'saran_donasi' => $this->bolehDonasi($estimasi, $analisa->porsi_orang),
+            'saran_pemanfaatan' => $pemanfaatan,
+            'saran_donasi' => $this->bolehDonasi($estimasi, $analisa->porsi_orang, $hasilCek),
             'komponen' => $this->komponenUntukHasil($hasilCek),
             'sumber' => $this->sumberTerpakai($hasilCek, $aiKedua['sumber_ids']),
             'input' => [
@@ -173,7 +202,7 @@ class HasilService
                 'estimasi_kondisi' => $estimasi,
                 'json_hasil' => $json,
                 'dinilai_pada' => now(),
-                'ingatkan_pada' => null,
+                'ingatkan_pada' => $ingatkanPada,
             ]);
 
             $sesi->update(['status' => 'selesai']);
@@ -203,12 +232,18 @@ class HasilService
     {
         $json = $hasil->json_hasil;
 
+        $patogenTerlewati = false;
+        if (isset($json['risiko_patogen'])) {
+            $patogenTerlewati = $json['risiko_patogen']['terlewati'];
+        }
+
         return [
             'id' => $hasil->id,
             'sesi_id' => $hasil->chat_sesi_id,
             'nama_makanan' => $json['nama_makanan'],
             'porsi_orang' => $json['porsi_orang'],
             'estimasi' => $json['estimasi'],
+            'patogen_terlewati' => $patogenTerlewati,
             'saran_donasi' => $json['saran_donasi'],
             'estimasi_sisa_umur' => $json['estimasi_sisa_umur'],
             'input' => $json['input'],
@@ -226,24 +261,24 @@ class HasilService
         return $hasil->ingatkan_pada->toIso8601String();
     }
 
-    private function estimasiAturan(array $hasilCek): string
+    private function adaYangMelewati(array $hasilCek, string $kunci): bool
     {
-        $adaTanpaAturan = false;
-
         foreach ($hasilCek as $cek) {
-            if ($cek['hasil_cek'] === 'melewati_batas') {
-                return 'melewati_batas_waktu_simpan';
-            }
-            if ($cek['hasil_cek'] === 'tanpa_aturan') {
-                $adaTanpaAturan = true;
+            if ($cek[$kunci] === 'melewati_batas') {
+                return true;
             }
         }
 
-        if ($adaTanpaAturan) {
+        return false;
+    }
+
+    private function estimasiMasaSimpan(array $hasilCek): string
+    {
+        if ($this->adaYangMelewati($hasilCek, 'hasil_cek')) {
             return 'perlu_waspada';
         }
 
-        return 'tidak_ditemukan_tanda_bahaya';
+        return 'tidak_ditemukan_tanda_basi';
     }
 
     private function estimasiCurator(array $pertanyaan, array $jawaban): string
@@ -252,13 +287,13 @@ class HasilService
             return 'perlu_waspada';
         }
 
-        $hasil = 'tidak_ditemukan_tanda_bahaya';
+        $hasil = 'tidak_ditemukan_tanda_basi';
 
         foreach ($pertanyaan as $item) {
             $sinyal = $this->sinyalJawaban($item, $jawaban);
 
             if ($sinyal === 'pembusukan') {
-                return 'tidak_disarankan_dimakan';
+                return 'tidak_layak_dimakan';
             }
             if ($sinyal !== 'normal') {
                 $hasil = 'perlu_waspada';
@@ -271,10 +306,34 @@ class HasilService
     private function estimasiFoto(array $analisa): string
     {
         if ($analisa['tanda_pembusukan_visual'] === true || $analisa['jamur_terlihat'] === true) {
-            return 'tidak_disarankan_dimakan';
+            return 'tidak_layak_dimakan';
         }
 
-        return 'tidak_ditemukan_tanda_bahaya';
+        return 'tidak_ditemukan_tanda_basi';
+    }
+
+    private function estimasiTempat(array $analisa): string
+    {
+        if ($this->dataTempat($analisa)['lazim'] === false) {
+            return 'tidak_layak_dimakan';
+        }
+
+        return 'tidak_ditemukan_tanda_basi';
+    }
+
+    private function dataTempat(array $analisa): array
+    {
+        $lazim = true;
+        if (isset($analisa['tempat_lazim']) && $analisa['tempat_lazim'] === false) {
+            $lazim = false;
+        }
+
+        $alasan = '';
+        if (isset($analisa['alasan_tempat'])) {
+            $alasan = $analisa['alasan_tempat'];
+        }
+
+        return ['lazim' => $lazim, 'alasan' => $alasan];
     }
 
     private function adaKetidaksesuaianFotoDanCurator(array $pertanyaan, array $jawaban, array $analisa): bool
@@ -283,8 +342,8 @@ class HasilService
             return false;
         }
 
-        $fotoAdaTanda = $this->estimasiFoto($analisa) === 'tidak_disarankan_dimakan';
-        $curatorAdaTanda = $this->estimasiCurator($pertanyaan, $jawaban) === 'tidak_disarankan_dimakan';
+        $fotoAdaTanda = $this->estimasiFoto($analisa) === 'tidak_layak_dimakan';
+        $curatorAdaTanda = $this->estimasiCurator($pertanyaan, $jawaban) === 'tidak_layak_dimakan';
 
         return $fotoAdaTanda !== $curatorAdaTanda;
     }
@@ -294,7 +353,7 @@ class HasilService
         $daftar = $analisa['ketidaksesuaian_data'];
 
         if ($this->adaKetidaksesuaianFotoDanCurator($pertanyaan, $jawaban, $analisa)) {
-            $fotoAdaTanda = $this->estimasiFoto($analisa) === 'tidak_disarankan_dimakan';
+            $fotoAdaTanda = $this->estimasiFoto($analisa) === 'tidak_layak_dimakan';
 
             if ($fotoAdaTanda) {
                 $daftar[] = 'Foto menunjukkan tanda pembusukan, tetapi jawaban curator tidak menemukannya.';
@@ -353,35 +412,87 @@ class HasilService
         return $hasil;
     }
 
-    private function sisaUmur(string $estimasi, array $hasilCek, int $waktuMenit): array
+    private function risikoPatogen(array $hasilCek): array
     {
-        if ($estimasi === 'melewati_batas_waktu_simpan') {
-            return ['menit' => 0, 'teks' => 'Sudah melewati batas waktu simpan.'];
-        }
-
-        if ($estimasi === 'tidak_disarankan_dimakan') {
-            return ['menit' => null, 'teks' => 'Ada tanda pembusukan, jadi sisa waktu simpan tidak dihitung.'];
-        }
-
-        $terkecil = null;
+        $komponen = [];
 
         foreach ($hasilCek as $cek) {
-            if ($cek['batas_menit'] === null) {
+            if ($cek['cek_patogen'] !== 'melewati_batas') {
                 continue;
             }
 
-            $sisa = $cek['batas_menit'] - $waktuMenit;
+            $komponen[] = [
+                'nama' => $cek['nama'],
+                'kondisi' => $cek['kondisi'],
+                'batas_menit' => $cek['batas_patogen_menit'],
+                'teks_edukasi' => $cek['teks_patogen'],
+            ];
+        }
 
-            if ($terkecil === null || $sisa < $terkecil) {
-                $terkecil = $sisa;
+        $teks = null;
+        if (count($komponen) > 0) {
+            $teks = config('cupi.teks_risiko_patogen');
+        }
+
+        return [
+            'terlewati' => count($komponen) > 0,
+            'teks' => $teks,
+            'komponen' => $komponen,
+        ];
+    }
+
+    private function batasPengingat(string $estimasi, array $hasilCek, int $waktuMenit, ?array $saranAi): ?array
+    {
+        if ($estimasi === 'tidak_layak_dimakan') {
+            return null;
+        }
+
+        if ($saranAi !== null && $saranAi['menit'] > $waktuMenit) {
+            return ['menit' => $saranAi['menit'] - $waktuMenit, 'asal' => 'ai'];
+        }
+
+        $terdekat = null;
+
+        foreach ($hasilCek as $cek) {
+            foreach ([$cek['batas_menit'], $cek['batas_patogen_menit']] as $batas) {
+                if ($batas === null || $batas <= $waktuMenit) {
+                    continue;
+                }
+
+                $sisa = $batas - $waktuMenit;
+                if ($terdekat === null || $sisa < $terdekat) {
+                    $terdekat = $sisa;
+                }
             }
         }
 
-        if ($terkecil === null) {
-            return ['menit' => null, 'teks' => 'Referensi yang tersedia tidak memberi batas waktu untuk cara simpan ini.'];
+        if ($terdekat === null) {
+            return null;
         }
 
-        return ['menit' => max(0, $terkecil), 'teks' => 'Perkiraan sisa waktu jika cara penyimpanannya tetap sama.'];
+        return ['menit' => $terdekat, 'asal' => 'aturan'];
+    }
+
+    private function sisaUmur(string $estimasi, array $hasilCek, ?array $pengingat): array
+    {
+        if ($estimasi === 'tidak_layak_dimakan') {
+            return ['menit' => null, 'teks' => 'Ada tanda basi atau tempat simpannya tidak lazim, jadi sisa waktu simpan tidak dihitung.'];
+        }
+
+        if ($pengingat !== null) {
+            $teks = 'Perkiraan sisa waktu sampai batas berikutnya jika cara simpannya tetap sama.';
+            if ($pengingat['asal'] === 'ai') {
+                $teks = 'Perkiraan sisa waktu menurut saran AI dari sumber referensi, jika cara simpannya tetap sama.';
+            }
+
+            return ['menit' => $pengingat['menit'], 'teks' => $teks];
+        }
+
+        if ($this->adaYangMelewati($hasilCek, 'hasil_cek') || $this->adaYangMelewati($hasilCek, 'cek_patogen')) {
+            return ['menit' => 0, 'teks' => 'Batas waktu dari referensi sudah terlewati.'];
+        }
+
+        return ['menit' => null, 'teks' => 'Referensi yang tersedia belum memberi batas waktu untuk cara simpan ini.'];
     }
 
     private function komponenUntukHasil(array $hasilCek): array
@@ -396,6 +507,8 @@ class HasilService
                 'hasil_cek' => $cek['hasil_cek'],
                 'batas_menit' => $cek['batas_menit'],
                 'teks_edukasi' => $cek['teks_edukasi'],
+                'cek_patogen' => $cek['cek_patogen'],
+                'batas_patogen_menit' => $cek['batas_patogen_menit'],
             ];
         }
 
@@ -407,8 +520,10 @@ class HasilService
         $ids = $sumberIdsAi;
 
         foreach ($hasilCek as $cek) {
-            if ($cek['sumber_id'] !== null && ! in_array($cek['sumber_id'], $ids, true)) {
-                $ids[] = $cek['sumber_id'];
+            foreach ([$cek['sumber_id'], $cek['sumber_patogen_id']] as $id) {
+                if ($id !== null && ! in_array($id, $ids, true)) {
+                    $ids[] = $id;
+                }
             }
         }
 
@@ -429,7 +544,7 @@ class HasilService
 
     private function palingHatiHati(array $kandidat): string
     {
-        $terpilih = 'tidak_ditemukan_tanda_bahaya';
+        $terpilih = 'tidak_ditemukan_tanda_basi';
 
         foreach ($kandidat as $kode) {
             if (self::TINGKAT[$kode] < self::TINGKAT[$terpilih]) {

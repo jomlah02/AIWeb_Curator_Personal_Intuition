@@ -33,14 +33,80 @@ class AiPalsu
         'kepiting' => 'kerang',
         'tahu' => 'tahu',
         'tempe' => 'tempe',
-        'kentang' => 'umbi',
+        'kentang' => 'kentang',
         'singkong' => 'umbi',
+        'ubi' => 'ubi',
         'sayur' => 'sayur',
+        'sawi' => 'sayur_daun',
+        'bayam' => 'sayur_daun',
+        'kangkung' => 'sayur_daun',
+        'selada' => 'sayur_daun',
+        'kubis' => 'kubis',
+        'kol' => 'kubis',
+        'wortel' => 'wortel',
+        'labu' => 'labu',
+        'timun' => 'timun',
+        'mentimun' => 'timun',
+        'tomat' => 'tomat',
+        'cabai' => 'cabai',
+        'cabe' => 'cabai',
+        'paprika' => 'paprika',
+        'bawang' => 'bawang',
+        'jamur' => 'jamur_konsumsi',
         'buah' => 'buah',
+        'apel' => 'apel',
+        'pir' => 'pir',
+        'pisang' => 'pisang',
+        'jeruk' => 'jeruk',
+        'anggur' => 'anggur',
+        'nanas' => 'nanas',
+        'semangka' => 'melon',
+        'melon' => 'melon',
+        'stroberi' => 'beri',
+        'mangga' => 'mangga',
+        'manggis' => 'manggis',
+        'selai' => 'selai_buah',
+        'madu' => 'madu',
+        'cokelat' => 'cokelat',
+        'coklat' => 'cokelat',
+        'meses' => 'cokelat',
+        'seres' => 'cokelat',
+        'kerupuk' => 'camilan_kering',
+        'keripik' => 'camilan_kering',
         'sambal' => 'sambal',
     ];
 
+    private const BUAH_SAYUR_UTUH = ['sayur_daun', 'kubis', 'wortel', 'labu', 'timun', 'tomat', 'cabai', 'paprika', 'bawang', 'jamur_konsumsi', 'apel', 'pir', 'pisang', 'jeruk', 'anggur', 'nanas', 'melon', 'beri', 'mangga', 'manggis', 'kentang', 'ubi'];
+
+    private const BAHAN_KERING = ['roti', 'kue', 'selai_buah', 'selai_kacang', 'madu', 'cokelat', 'camilan_kering'];
+
+    private const TEMPAT_TIDAK_LAZIM = ['got', 'selokan', 'comberan', 'tong sampah', 'tempat sampah', 'lantai', 'tanah', 'toilet', 'wc', 'kloset'];
+
     public function analisaPertama(Stage1Input $input, ?string $koreksi): ?array
+    {
+        $hasil = $this->tebakMakanan($input, $koreksi);
+
+        $tempat = $this->nilaiTempat($input);
+        $hasil['tempat_lazim'] = $tempat['lazim'];
+        $hasil['alasan_tempat'] = $tempat['alasan'];
+
+        return $hasil;
+    }
+
+    private function nilaiTempat(Stage1Input $input): array
+    {
+        $teks = strtolower($input->tempat_detail.' '.$input->detail_tambahan);
+
+        foreach (self::TEMPAT_TIDAK_LAZIM as $kata) {
+            if (preg_match('/\b'.$kata.'\b/u', $teks) === 1) {
+                return ['lazim' => false, 'alasan' => 'Pengguna menulis makanan berada di '.$kata.', yang bukan tempat lazim untuk menyimpan makanan.'];
+            }
+        }
+
+        return ['lazim' => true, 'alasan' => 'Tidak ada petunjuk makanan disimpan di tempat yang tidak lazim.'];
+    }
+
+    private function tebakMakanan(Stage1Input $input, ?string $koreksi): array
     {
         $namaPengguna = $input->nama_makanan;
         if ($koreksi !== null) {
@@ -108,9 +174,17 @@ class AiPalsu
             ];
         }
 
+        $pemanfaatan = [];
+        if ($konteks['boleh_pemanfaatan']) {
+            $pemanfaatan = [
+                'Jadikan kompos, misalnya dengan keranjang Takakura, supaya tidak berakhir di tempat sampah.',
+                'Berikan ke pengolah sampah organik dengan maggot BSF. Maggot hasilnya tidak untuk pakan.',
+            ];
+        }
+
         return [
             'saran_estimasi' => $konteks['estimasi_backend'],
-            'ringkasan' => 'Analisis menggabungkan foto, data penyimpanan, aturan batas waktu, dan pengamatan curator.',
+            'ringkasan' => 'Analisis menggabungkan foto, data penyimpanan, aturan masa simpan, dan pengamatan curator.',
             'perbandingan_ai_curator' => 'Pengamatan AI dari foto dibandingkan dengan jawaban curator untuk setiap komponen.',
             'ketidaksesuaian' => [],
             'informasi_gizi' => 'Nasi adalah sumber karbohidrat, sedangkan ayam adalah sumber protein. Nilai gizi pastinya tergantung porsi dan cara masak.',
@@ -127,6 +201,8 @@ class AiPalsu
                 'Masukkan ke kulkas paling lambat 2 jam setelah matang.',
             ],
             'ide_olah_ulang' => $ide,
+            'saran_pemanfaatan' => $pemanfaatan,
+            'batas_simpan_saran' => ['menit' => 0, 'sumber_id' => 0],
             'sumber_ids' => $konteks['sumber_ids'],
         ];
     }
@@ -157,7 +233,17 @@ class AiPalsu
         $pertanyaan = [];
 
         foreach ($kodeKomponen as $indeks => $kode) {
-            $komponen[] = ['nama' => $kode, 'kondisi' => 'basah', 'teknik' => 'lainnya', 'jumlah' => '1 porsi'];
+            $kondisi = 'basah';
+            $teknik = 'lainnya';
+            if (in_array($kode, self::BAHAN_KERING, true)) {
+                $kondisi = 'kering';
+            }
+            if (in_array($kode, self::BUAH_SAYUR_UTUH, true)) {
+                $kondisi = 'utuh';
+                $teknik = 'tanpa_teknik';
+            }
+
+            $komponen[] = ['nama' => $kode, 'kondisi' => $kondisi, 'teknik' => $teknik, 'jumlah' => '1 porsi'];
 
             $pertanyaan[] = $this->pertanyaan($indeks, 'penglihatan', 'Lihat permukaan makanan. Bagaimana tampilannya?', [
                 ['a', 'Sesuai tampilan saat dimasak', 'normal'],

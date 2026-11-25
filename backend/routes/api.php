@@ -23,7 +23,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/sesi/{sesi}/analisa', [SesiController::class, 'analisa']);
     Route::post('/sesi/{sesi}/koreksi-identitas', [SesiController::class, 'koreksiIdentitas']);
     Route::post('/sesi/{sesi}/konfirmasi', [SesiController::class, 'konfirmasi']);
-    Route::post('/sesi/{sesi}/keputusan', [SesiController::class, 'keputusan']);
     Route::post('/sesi/{sesi}/jawaban', [SesiController::class, 'jawaban']);
 
     Route::get('/hasil', [HasilController::class, 'index']);

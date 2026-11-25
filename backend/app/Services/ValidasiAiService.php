@@ -9,10 +9,9 @@ class ValidasiAiService
     public const SINYAL = ['normal', 'waspada', 'pembusukan', 'tidak_yakin'];
 
     public const ESTIMASI = [
-        'melewati_batas_waktu_simpan',
-        'tidak_disarankan_dimakan',
+        'tidak_layak_dimakan',
         'perlu_waspada',
-        'tidak_ditemukan_tanda_bahaya',
+        'tidak_ditemukan_tanda_basi',
     ];
 
     public const TEKS_TIDAK_YAKIN = 'Tidak yakin / tidak bisa dicek';
@@ -53,6 +52,11 @@ class ValidasiAiService
 
         $jamurTerlihat = $this->boolean($data, 'jamur_terlihat');
 
+        $tempatLazim = true;
+        if (isset($data['tempat_lazim']) && $data['tempat_lazim'] === false) {
+            $tempatLazim = false;
+        }
+
         $pertanyaan = $this->validasiPertanyaan($data, count($komponen), $jamurTerlihat);
         if (count($pertanyaan) === 0) {
             return null;
@@ -81,6 +85,8 @@ class ValidasiAiService
             'kondisi_visual' => $this->teks($data, 'kondisi_visual'),
             'tanda_pembusukan_visual' => $this->boolean($data, 'tanda_pembusukan_visual'),
             'jamur_terlihat' => $jamurTerlihat,
+            'tempat_lazim' => $tempatLazim,
+            'alasan_tempat' => $this->teks($data, 'alasan_tempat'),
             'ketidaksesuaian_data' => $this->daftarTeks($data, 'ketidaksesuaian_data'),
             'pertanyaan' => $pertanyaan,
         ];
@@ -134,8 +140,29 @@ class ValidasiAiService
             ],
             'rekomendasi_penyimpanan' => $this->daftarTeks($data, 'rekomendasi_penyimpanan'),
             'ide_olah_ulang' => array_slice($this->daftarTeks($data, 'ide_olah_ulang'), 0, config('cupi.maks_ide_olah_ulang')),
+            'saran_pemanfaatan' => array_slice($this->daftarTeks($data, 'saran_pemanfaatan'), 0, config('cupi.maks_saran_pemanfaatan')),
+            'batas_simpan_saran' => $this->batasSimpanSaran($data, $sumberIdValid),
             'sumber_ids' => $sumberIds,
         ];
+    }
+
+    private function batasSimpanSaran(array $data, array $sumberIdValid): ?array
+    {
+        if (! isset($data['batas_simpan_saran']) || ! is_array($data['batas_simpan_saran'])) {
+            return null;
+        }
+
+        $saran = $data['batas_simpan_saran'];
+
+        if (! isset($saran['menit']) || ! is_int($saran['menit']) || $saran['menit'] <= 0) {
+            return null;
+        }
+
+        if (! isset($saran['sumber_id']) || ! in_array($saran['sumber_id'], $sumberIdValid, true)) {
+            return null;
+        }
+
+        return ['menit' => $saran['menit'], 'sumber_id' => $saran['sumber_id']];
     }
 
     public function bersihkanTeks(string $teks): string
