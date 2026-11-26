@@ -57,7 +57,8 @@ function HomePage({ user, riwayat, wizardInProgress, onNewCheck, onContinueCheck
 
   const monthStart = startOfMonth(now)
   const bulanIni = items.filter((item) => new Date(item.dinilai_pada).getTime() >= monthStart)
-  const melewatiBatas = bulanIni.filter((item) => item.estimasi.kode === 'melewati_batas_waktu_simpan').length
+  const tidakLayak = bulanIni.filter((item) => item.estimasi.kode === 'tidak_layak_dimakan').length
+  const risikoPatogen = bulanIni.filter((item) => item.patogen_terlewati).length
 
   return (
     <VStack align="stretch" spacing={12}>
@@ -155,7 +156,8 @@ function HomePage({ user, riwayat, wizardInProgress, onNewCheck, onContinueCheck
           <Text textStyle="mono" color="fg.muted" mb={3}>Bulan ini</Text>
           <VStack align="stretch" spacing={2}>
             <ReceiptLine label="Dicek" value={bulanIni.length} />
-            <ReceiptLine label="Melewati batas" value={melewatiBatas} />
+            <ReceiptLine label="Tidak layak" value={tidakLayak} />
+            <ReceiptLine label="Risiko patogen" value={risikoPatogen} />
           </VStack>
         </Box>
       )}

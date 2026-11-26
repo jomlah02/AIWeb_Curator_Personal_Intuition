@@ -142,6 +142,12 @@ function KulkasItemCard({ item, opsi, now, tilt = 0, tapeAt = '50%', onAturPengi
           </Text>
         )}
 
+        {item.patogen_terlewati && (
+          <Text fontFamily="mono" fontSize="11px" color="status.caution" mt={2}>
+            Batas patogen terlewati, lihat detail
+          </Text>
+        )}
+
         <Pengingat item={item} now={now} onSimpan={onAturPengingat} />
       </Box>
 

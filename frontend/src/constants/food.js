@@ -36,9 +36,15 @@ export const INDERA_LABELS = {
 }
 
 export const HASIL_CEK_LABELS = {
-  lolos: 'Masih dalam batas waktu simpan',
-  melewati_batas: 'Melewati batas waktu simpan',
-  tanpa_aturan: 'Belum ada batas waktu dari referensi',
+  lolos: 'Masih dalam masa simpan',
+  melewati_batas: 'Melewati masa simpan',
+  tanpa_aturan: 'Belum ada data masa simpan',
+}
+
+export const CEK_PATOGEN_LABELS = {
+  lolos: 'Masih dalam batas patogen',
+  melewati_batas: 'Batas patogen terlewati',
+  tanpa_batas: 'Tidak ada batas patogen',
 }
 
 export function isColdStorage(suhu) {
