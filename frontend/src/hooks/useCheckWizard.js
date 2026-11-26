@@ -16,6 +16,7 @@ const EMPTY_ANSWERS = {
   cookedChoice: null,
   cookedAt: null,
   notes: '',
+  tempatDetail: '',
   suhuAngka: '',
   setuju: false,
 }
@@ -54,6 +55,8 @@ function buatFormData(answers, now, panasTerjaga) {
     data.append('suhu_angka', String(suhuAngka))
   }
 
+  if (answers.tempatDetail.trim()) data.append('tempat_detail', answers.tempatDetail.trim().slice(0, 500))
+
   const detail = susunDetail(answers)
   if (detail) data.append('detail_tambahan', detail.slice(0, 1000))
 
@@ -71,13 +74,8 @@ function bacaRespon(respon) {
     return { phase: 'analisa', sesiId: data.sesi_id, data }
   }
   if (status === 'konfirmasi_identitas') return { phase: 'identitas', sesiId: data.sesi_id, data }
-  if (status === 'menunggu_keputusan') return { phase: 'keputusan', sesiId: data.sesi_id, data }
   if (status === 'pertanyaan') return { phase: 'pertanyaan', sesiId: data.sesi_id, data }
   if (status === 'selesai') return { phase: 'hasil', sesiId: null, data, selesai: true }
-  if (status === 'ditolak_aturan') return { phase: 'ditolak', sesiId: null, data }
-  if (status === 'sesi_selesai') {
-    return { phase: 'form', sesiId: null, data: null, resetForm: true, info: data.pesan }
-  }
   if (status === 'tidak_bisa_dinilai') return { aiGagal: data }
   return null
 }
@@ -228,7 +226,6 @@ export function useCheckWizard({ onSelesai }) {
   const mulaiAnalisa = () => jalankan(async () => terapkan(await api.analisa(sesiId)))
   const koreksi = (nama) => jalankan(async () => terapkan(await api.koreksiIdentitas(sesiId, nama)))
   const konfirmasi = (komponen) => jalankan(async () => terapkan(await api.konfirmasi(sesiId, komponen)))
-  const putuskan = (pilihan) => jalankan(async () => terapkan(await api.keputusan(sesiId, pilihan)))
   const kirimJawaban = (jawaban) => jalankan(async () => terapkan(await api.jawaban(sesiId, jawaban)))
 
   const batalkanSesi = () =>
@@ -237,7 +234,7 @@ export function useCheckWizard({ onSelesai }) {
       reset()
     })
 
-  const sedangBerjalan = phase === 'analisa' || phase === 'identitas' || phase === 'keputusan' || phase === 'pertanyaan'
+  const sedangBerjalan = phase === 'analisa' || phase === 'identitas' || phase === 'pertanyaan'
   const hasProgress = sedangBerjalan || (phase === 'form' && (Boolean(answers.photoFile) || Boolean(answers.foodName.trim()) || step > 0))
 
   return {
@@ -270,7 +267,6 @@ export function useCheckWizard({ onSelesai }) {
     mulaiAnalisa,
     koreksi,
     konfirmasi,
-    putuskan,
     kirimJawaban,
     batalkanSesi,
   }

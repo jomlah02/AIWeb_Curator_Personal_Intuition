@@ -36,6 +36,18 @@ function StepExtras({ answers, update, submit, sibuk, tanyaPanas, jawabPanas, ba
         maxLength={800}
       />
 
+      <Text as="label" htmlFor="tempat-detail" textStyle="mono" color="fg.muted" display="block" mt={6} mb={2}>
+        Ditaruh di mana persisnya? (opsional)
+      </Text>
+      <Input
+        id="tempat-detail"
+        size="lg"
+        value={answers.tempatDetail}
+        onChange={(e) => update({ tempatDetail: e.target.value })}
+        placeholder="di meja makan, rak kulkas paling bawah…"
+        maxLength={500}
+      />
+
       <Text as="label" htmlFor="suhu-angka" textStyle="mono" color="fg.muted" display="block" mt={6} mb={2}>
         Suhu sekitar dalam °C (opsional)
       </Text>

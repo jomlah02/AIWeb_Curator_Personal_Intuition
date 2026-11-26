@@ -16,7 +16,7 @@ function AppMasuk({ user, onKeluar }) {
   const wizard = useCheckWizard({ onSelesai: riwayat.muatUlang })
 
   const navigate = (id) => {
-    if (id === 'check' && (wizard.isResult || wizard.phase === 'ditolak')) wizard.reset()
+    if (id === 'check' && wizard.isResult) wizard.reset()
     setActiveNav(id)
     window.scrollTo({ top: 0 })
   }

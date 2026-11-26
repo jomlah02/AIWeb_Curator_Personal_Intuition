@@ -1,14 +1,12 @@
 import { Box, Button, Flex, HStack, Heading, Text, VStack } from '@chakra-ui/react'
 import AnswerSummary from '../components/check/AnswerSummary'
 import CheckResult from '../components/check/CheckResult'
-import KeputusanDialog from '../components/check/KeputusanDialog'
 import StepExtras from '../components/check/StepExtras'
 import StepFood from '../components/check/StepFood'
 import StepIdentitas from '../components/check/StepIdentitas'
 import StepPertanyaan from '../components/check/StepPertanyaan'
 import StepStorage from '../components/check/StepStorage'
 import StepTime from '../components/check/StepTime'
-import TolakAturan from '../components/check/TolakAturan'
 import Disclaimer from '../components/ui/Disclaimer'
 import Label from '../components/ui/Label'
 import TextButton from '../components/ui/TextButton'
@@ -91,10 +89,6 @@ function CheckPage({ wizard, onNewCheck, onNavigate }) {
         onOpenKulkas={() => onNavigate('kulkas')}
       />
     )
-  }
-
-  if (wizard.phase === 'ditolak' && wizard.data) {
-    return <TolakAturan data={wizard.data} opsi={wizard.opsi} onNewCheck={onNewCheck} />
   }
 
   const total = TAHAP.length
@@ -182,10 +176,6 @@ function CheckPage({ wizard, onNewCheck, onNavigate }) {
             onKoreksi={wizard.koreksi}
             onKonfirmasi={wizard.konfirmasi}
           />
-        )}
-
-        {wizard.phase === 'keputusan' && wizard.data && (
-          <KeputusanDialog data={wizard.data} opsi={wizard.opsi} sibuk={wizard.sibuk} onPilih={wizard.putuskan} />
         )}
 
         {wizard.phase === 'pertanyaan' && wizard.data && (

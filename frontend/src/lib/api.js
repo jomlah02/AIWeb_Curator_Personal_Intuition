@@ -122,7 +122,6 @@ export const api = {
   koreksiIdentitas: (id, namaMakanan) =>
     kirim(`/sesi/${id}/koreksi-identitas`, { method: 'POST', json: { nama_makanan: namaMakanan } }),
   konfirmasi: (id, komponen) => kirim(`/sesi/${id}/konfirmasi`, { method: 'POST', json: { komponen } }),
-  keputusan: (id, pilihan) => kirim(`/sesi/${id}/keputusan`, { method: 'POST', json: { pilihan } }),
   jawaban: (id, jawaban) => kirim(`/sesi/${id}/jawaban`, { method: 'POST', json: { jawaban } }),
   hapusSesi: (id, hapusHasil) =>
     kirim(`/sesi/${id}?hapus_hasil=${hapusHasil ? 'true' : 'false'}`, { method: 'DELETE' }),
