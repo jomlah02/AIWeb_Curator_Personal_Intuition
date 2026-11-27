@@ -7,6 +7,11 @@ import StepHeader from './StepHeader'
 
 const MAX_AGE_HOURS = 24 * 120
 
+function keteranganWaktu(option, now) {
+  if (option.id === 'just_now') return '≤ 30 menit lalu'
+  return formatAgo(option.value, now)
+}
+
 function StepTime({ answers, update, advance, next, now }) {
   const [showCustom, setShowCustom] = useState(answers.cookedChoice === 'custom')
   const [error, setError] = useState('')
@@ -61,7 +66,7 @@ function StepTime({ answers, update, advance, next, now }) {
         {options.map((option) => (
           <Chip
             key={option.id}
-            sub={formatAgo(option.value, now)}
+            sub={keteranganWaktu(option, now)}
             selected={answers.cookedChoice === option.id}
             onClick={() => {
               setShowCustom(false)

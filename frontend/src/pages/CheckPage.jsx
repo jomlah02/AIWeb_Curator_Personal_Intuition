@@ -108,7 +108,9 @@ function CheckPage({ wizard, onNewCheck, onNavigate }) {
       <Box>
         <Flex align="center" justify="space-between" mb={3} minH="20px">
           {wizard.isForm && wizard.step > 0 ? (
-            <TextButton onClick={wizard.back}>← Kembali</TextButton>
+            <Button size="sm" onClick={wizard.back} borderWidth="2px" borderColor="fg">
+              ← Kembali
+            </Button>
           ) : (
             <Text textStyle="mono" color="fg.muted">
               {wizard.isForm ? 'Cek baru' : 'Sesi berjalan'}

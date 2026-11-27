@@ -57,7 +57,6 @@ function KulkasPage({ riwayat, opsi, onNewCheck }) {
               tapeAt={TAPES[index % TAPES.length]}
               onAturPengingat={riwayat.aturPengingat}
               onHapus={riwayat.hapus}
-              onCekBaru={onNewCheck}
             />
           ))}
         </VStack>

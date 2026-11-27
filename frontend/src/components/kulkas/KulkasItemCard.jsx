@@ -79,7 +79,7 @@ function Pengingat({ item, now, onSimpan }) {
   )
 }
 
-function KulkasItemCard({ item, opsi, now, tilt = 0, tapeAt = '50%', onAturPengingat, onHapus, onCekBaru }) {
+function KulkasItemCard({ item, opsi, now, tilt = 0, tapeAt = '50%', onAturPengingat, onHapus }) {
   const [open, setOpen] = useState(false)
   const [detail, setDetail] = useState(null)
   const [memuatDetail, setMemuatDetail] = useState(false)
@@ -156,7 +156,6 @@ function KulkasItemCard({ item, opsi, now, tilt = 0, tapeAt = '50%', onAturPengi
           {open ? '− Tutup' : '+ Detail'}
         </TextButton>
         <HStack spacing={4}>
-          <TextButton fontSize="11px" onClick={onCekBaru}>Cek ulang</TextButton>
           {konfirmasiHapus ? (
             <HStack spacing={3}>
               <TextButton fontSize="11px" color="status.danger" onClick={hapus} disabled={menghapus}>

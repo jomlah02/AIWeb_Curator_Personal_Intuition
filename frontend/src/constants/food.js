@@ -11,8 +11,8 @@ export const QUICK_FOODS = [
 ]
 
 export const SUHU_OPTIONS = [
-  { id: 'dingin', label: 'Kulkas', desc: 'Rak dingin, 4°C atau lebih dingin' },
   { id: 'freezer', label: 'Freezer', desc: 'Beku, -18°C atau lebih dingin' },
+  { id: 'dingin', label: 'Kulkas', desc: 'Rak dingin, 4°C atau lebih dingin' },
   { id: 'ruang', label: 'Suhu ruang', desc: 'Di meja atau lemari, tanpa pendingin' },
   { id: 'panas', label: 'Dijaga panas', desc: 'Di penghangat, 60°C atau lebih' },
 ]
@@ -46,6 +46,8 @@ export const CEK_PATOGEN_LABELS = {
   melewati_batas: 'Batas patogen terlewati',
   tanpa_batas: 'Tidak ada batas patogen',
 }
+
+export const PRE_ROOM_DEFAULT = 'unknown'
 
 export function isColdStorage(suhu) {
   return suhu === 'dingin' || suhu === 'freezer'

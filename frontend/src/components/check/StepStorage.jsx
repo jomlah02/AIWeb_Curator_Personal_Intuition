@@ -1,8 +1,15 @@
 import { useState } from 'react'
 import { Box, Button, Collapse, Select, SimpleGrid, Text } from '@chakra-ui/react'
-import { PRE_ROOM_OPTIONS, SUHU_OPTIONS, TEMPAT_OPTIONS, isColdStorage } from '../../constants/food'
+import { PRE_ROOM_DEFAULT, PRE_ROOM_OPTIONS, SUHU_OPTIONS, TEMPAT_OPTIONS, isColdStorage } from '../../constants/food'
 import OptionCard from '../ui/OptionCard'
 import StepHeader from './StepHeader'
+
+function gulirKe(id) {
+  setTimeout(() => {
+    const elemen = document.getElementById(id)
+    if (elemen) elemen.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, 250)
+}
 
 function StepStorage({ answers, update, advance, next }) {
   const [error, setError] = useState('')
@@ -12,23 +19,26 @@ function StepStorage({ answers, update, advance, next }) {
   const pilihSuhu = (suhu) => {
     setError('')
     let preRoom = null
-    if (suhu === answers.suhu) preRoom = answers.preRoom
+    if (isColdStorage(suhu)) {
+      preRoom = PRE_ROOM_DEFAULT
+      if (suhu === answers.suhu && answers.preRoom) preRoom = answers.preRoom
+    }
     update({ suhu, preRoom })
+    gulirKe('pertanyaan-wadah')
   }
 
   const pilihTempat = (tempatSimpan) => {
     setError('')
     if (cold) {
       update({ tempatSimpan })
+      gulirKe('pertanyaan-sebelum-dingin')
       return
     }
     advance({ tempatSimpan })
   }
 
   const pilihPreRoom = (nilai) => {
-    let preRoom = null
-    if (nilai !== '') preRoom = nilai
-    update({ preRoom })
+    update({ preRoom: nilai })
   }
 
   const lanjut = () => {
@@ -40,10 +50,14 @@ function StepStorage({ answers, update, advance, next }) {
       setError('Pilih wadahnya tertutup atau terbuka.')
       return
     }
+    if (cold && !answers.preRoom) {
+      setError(`Pilih berapa lama makanan sempat di luar sebelum masuk ${place}.`)
+      return
+    }
     next()
   }
 
-  let nilaiPreRoom = ''
+  let nilaiPreRoom = PRE_ROOM_DEFAULT
   if (answers.preRoom) nilaiPreRoom = answers.preRoom
 
   return (
@@ -63,7 +77,7 @@ function StepStorage({ answers, update, advance, next }) {
       </SimpleGrid>
 
       <Collapse in={Boolean(answers.suhu)} animateOpacity>
-        <Box mt={6} pt={5} borderTop="1.5px dashed" borderColor="border.soft">
+        <Box id="pertanyaan-wadah" mt={6} pt={5} borderTop="1.5px dashed" borderColor="border.soft">
           <Text fontFamily="heading" fontSize="xl" fontWeight={600} mb={4}>
             Wadahnya tertutup atau terbuka?
           </Text>
@@ -82,15 +96,14 @@ function StepStorage({ answers, update, advance, next }) {
       </Collapse>
 
       <Collapse in={cold && Boolean(answers.tempatSimpan)} animateOpacity>
-        <Box mt={6} pt={5} borderTop="1.5px dashed" borderColor="border.soft">
+        <Box id="pertanyaan-sebelum-dingin" mt={6} pt={5} borderTop="1.5px dashed" borderColor="border.soft">
           <Text as="label" htmlFor="pre-room" fontFamily="heading" fontSize="xl" fontWeight={600} display="block" mb={1}>
             Sebelum masuk {place}, sempat di luar berapa lama?
           </Text>
           <Text fontSize="sm" color="fg.muted" mb={4}>
-            Opsional. Membantu AI memahami riwayat penyimpanan.
+            Wajib dipilih. Kalau tidak ingat, biarkan "Tidak tahu".
           </Text>
           <Select id="pre-room" size="lg" value={nilaiPreRoom} onChange={(e) => pilihPreRoom(e.target.value)}>
-            <option value="">Tidak diisi</option>
             {PRE_ROOM_OPTIONS.map((option) => (
               <option key={option.id} value={option.id}>
                 {option.label}
