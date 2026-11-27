@@ -317,7 +317,7 @@ class SesiTest extends TestCase
             ->assertJsonCount(2, 'data.risiko_patogen.komponen')
             ->assertJsonPath('data.risiko_patogen.komponen.0.batas_menit', 120)
             ->assertJsonPath('data.saran_donasi', false)
-            ->assertJsonPath('data.estimasi_sisa_umur.menit', 0)
+            ->assertJsonPath('data.estimasi_sisa_umur.menit', null)
             ->assertJsonPath('data.ingatkan_pada', null);
 
         $this->assertNotEmpty($respon->json('data.risiko_patogen.teks'));
@@ -356,7 +356,7 @@ class SesiTest extends TestCase
         ])->assertOk()
             ->assertJsonPath('data.estimasi.kode', 'perlu_waspada')
             ->assertJsonPath('data.risiko_patogen.terlewati', false)
-            ->assertJsonPath('data.estimasi_sisa_umur.menit', 2320)
+            ->assertJsonPath('data.estimasi_sisa_umur.menit', 0)
             ->assertJsonPath('data.saran_donasi', false);
     }
 
@@ -378,18 +378,18 @@ class SesiTest extends TestCase
         $this->assertNotEmpty($respon->json('data.saran_pemanfaatan'));
     }
 
-    public function test_pengingat_otomatis_diisi_dari_batas_terdekat(): void
+    public function test_pengingat_otomatis_diisi_dari_masa_simpan_bukan_batas_patogen(): void
     {
         [$user, $token] = $this->buatPengguna();
-        [$sesiId, $pertanyaan] = $this->sampaiPertanyaan($token);
+        [$sesiId, $pertanyaan] = $this->sampaiPertanyaan($token, ['suhu' => 'dingin']);
 
         $this->denganToken($token)->postJson('/api/sesi/'.$sesiId.'/jawaban', [
             'jawaban' => $this->jawabanDenganKode($pertanyaan, 'a'),
         ])->assertOk();
 
         $selisih = now()->diffInMinutes(HasilAkhir::first()->ingatkan_pada);
-        $this->assertGreaterThanOrEqual(59, $selisih);
-        $this->assertLessThanOrEqual(61, $selisih);
+        $this->assertGreaterThanOrEqual(1379, $selisih);
+        $this->assertLessThanOrEqual(1381, $selisih);
     }
 
     public function test_roti_selai_meses_enam_jam_di_meja_tidak_kena_batas_patogen(): void
@@ -439,7 +439,7 @@ class SesiTest extends TestCase
 
         $this->denganToken($token)->postJson('/api/sesi/'.$sesiKedua.'/jawaban', [
             'jawaban' => $this->jawabanDenganKode($pertanyaanKedua, 'a'),
-        ])->assertOk()->assertJsonPath('data.estimasi_sisa_umur.menit', 60);
+        ])->assertOk()->assertJsonPath('data.estimasi_sisa_umur.menit', null);
     }
 
     public function test_jawaban_tidak_lengkap_ditolak(): void
@@ -488,7 +488,7 @@ class SesiTest extends TestCase
             ->assertJsonPath('status', 'selesai')
             ->assertJsonPath('data.estimasi.kode', 'tidak_ditemukan_tanda_basi')
             ->assertJsonPath('data.saran_donasi', true)
-            ->assertJsonPath('data.estimasi_sisa_umur.menit', 60)
+            ->assertJsonPath('data.estimasi_sisa_umur.menit', null)
             ->assertJsonStructure(['data' => [
                 'hasil_id', 'estimasi', 'ringkasan_ai', 'perbandingan', 'ketidaksesuaian', 'informasi_gizi',
                 'risiko_umum', 'peringatan_patogen', 'risiko_patogen', 'estimasi_sisa_umur', 'perbandingan_penyimpanan',

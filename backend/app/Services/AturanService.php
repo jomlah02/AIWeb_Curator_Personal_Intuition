@@ -169,22 +169,13 @@ class AturanService
         $terketat = null;
 
         foreach ($komponen as $item) {
-            $daftarBatas = [];
-
             $basi = $this->cariAturanBasi($suhu, $item['nama'], $item['kondisi'], $item['teknik']);
-            if ($basi !== null) {
-                $daftarBatas[] = $basi->batas_menit;
+            if ($basi === null) {
+                continue;
             }
 
-            $patogen = $this->cariAturanPatogen($suhu, $item['kondisi']);
-            if ($patogen !== null && $patogen->batas_menit !== null) {
-                $daftarBatas[] = $patogen->batas_menit;
-            }
-
-            foreach ($daftarBatas as $batas) {
-                if ($terketat === null || $batas < $terketat) {
-                    $terketat = $batas;
-                }
+            if ($terketat === null || $basi->batas_menit < $terketat) {
+                $terketat = $basi->batas_menit;
             }
         }
 

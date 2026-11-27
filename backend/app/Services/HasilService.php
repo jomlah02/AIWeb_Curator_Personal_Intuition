@@ -454,15 +454,14 @@ class HasilService
         $terdekat = null;
 
         foreach ($hasilCek as $cek) {
-            foreach ([$cek['batas_menit'], $cek['batas_patogen_menit']] as $batas) {
-                if ($batas === null || $batas <= $waktuMenit) {
-                    continue;
-                }
+            $batas = $cek['batas_menit'];
+            if ($batas === null || $batas <= $waktuMenit) {
+                continue;
+            }
 
-                $sisa = $batas - $waktuMenit;
-                if ($terdekat === null || $sisa < $terdekat) {
-                    $terdekat = $sisa;
-                }
+            $sisa = $batas - $waktuMenit;
+            if ($terdekat === null || $sisa < $terdekat) {
+                $terdekat = $sisa;
             }
         }
 
@@ -480,7 +479,7 @@ class HasilService
         }
 
         if ($pengingat !== null) {
-            $teks = 'Perkiraan sisa waktu sampai batas berikutnya jika cara simpannya tetap sama.';
+            $teks = 'Perkiraan sisa masa simpan sebelum basi, jika cara simpannya tetap sama.';
             if ($pengingat['asal'] === 'ai') {
                 $teks = 'Perkiraan sisa waktu menurut saran AI dari sumber referensi, jika cara simpannya tetap sama.';
             }
@@ -488,11 +487,11 @@ class HasilService
             return ['menit' => $pengingat['menit'], 'teks' => $teks];
         }
 
-        if ($this->adaYangMelewati($hasilCek, 'hasil_cek') || $this->adaYangMelewati($hasilCek, 'cek_patogen')) {
-            return ['menit' => 0, 'teks' => 'Batas waktu dari referensi sudah terlewati.'];
+        if ($this->adaYangMelewati($hasilCek, 'hasil_cek')) {
+            return ['menit' => 0, 'teks' => 'Masa simpan menurut referensi sudah terlewati.'];
         }
 
-        return ['menit' => null, 'teks' => 'Referensi yang tersedia belum memberi batas waktu untuk cara simpan ini.'];
+        return ['menit' => null, 'teks' => 'Referensi yang tersedia belum memberi masa simpan untuk bahan dan cara simpan ini.'];
     }
 
     private function komponenUntukHasil(array $hasilCek): array
