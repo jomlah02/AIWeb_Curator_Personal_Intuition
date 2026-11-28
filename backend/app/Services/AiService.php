@@ -57,13 +57,13 @@ class AiService
         return $hasil;
     }
 
-    public function analisaPertama(Stage1Input $input, ?string $koreksi): ?array
+    public function analisaPertama(Stage1Input $input, ?string $koreksi, ?array $komponenTetap = null): ?array
     {
         $opsi = $this->daftarOpsi();
         $this->perpanjangWaktu();
 
         for ($percobaan = 1; $percobaan <= 2; $percobaan++) {
-            $mentah = $this->mintaPertama($input, $koreksi, $opsi);
+            $mentah = $this->mintaPertama($input, $koreksi, $opsi, $komponenTetap);
             $hasil = $this->validasi->validasiPertama($mentah, $opsi);
 
             if ($hasil !== null) {
@@ -98,7 +98,7 @@ class AiService
         return null;
     }
 
-    private function mintaPertama(Stage1Input $input, ?string $koreksi, array $opsi): ?array
+    private function mintaPertama(Stage1Input $input, ?string $koreksi, array $opsi, ?array $komponenTetap): ?array
     {
         if ($this->modePalsu()) {
             return $this->palsu->analisaPertama($input, $koreksi);
@@ -112,7 +112,7 @@ class AiService
             }
         }
 
-        return $this->gemini->kirim('pertama', $this->promptPertama($input, $koreksi, $opsi), $gambar, $this->skemaPertama($opsi));
+        return $this->gemini->kirim('pertama', $this->promptPertama($input, $koreksi, $opsi, $komponenTetap), $gambar, $this->skemaPertama($opsi));
     }
 
     private function mintaKedua(array $konteks): ?array
@@ -147,7 +147,7 @@ class AiService
         set_time_limit((config('ai.timeout') * 2) + 30);
     }
 
-    private function promptPertama(Stage1Input $input, ?string $koreksi, array $opsi): string
+    private function promptPertama(Stage1Input $input, ?string $koreksi, array $opsi, ?array $komponenTetap): string
     {
         $dataPengguna = [
             'nama_makanan_dari_pengguna' => $input->nama_makanan,
@@ -173,7 +173,7 @@ class AiService
             $aturanFoto,
             '2. nama_makanan adalah nama hidangan dalam bahasa Indonesia. Jika pengguna menulis nama makanan, gunakan nama itu sebagai petunjuk utama.',
             '3. Tugas utamamu: tentukan sendiri makanan apa ini, lalu pecah menjadi komponen. Satu komponen adalah satu BAHAN UTAMA yang terlihat, bersama kondisi dan cara masaknya. komponen[].nama berisi bahan utamanya, komponen[].kondisi berisi kondisinya, dan komponen[].teknik berisi cara masaknya.',
-            '   Contoh: foto hanya berisi babi panggang, jadi komponennya satu saja: nama=daging_babi, kondisi=berlemak, teknik=panggang. Foto nasi campur berisi nasi, ayam goreng, dan telur rebus, jadi komponennya tiga: (nasi, basah, kukus), (ayam, berminyak, goreng), (telur, basah, rebus). Nastar adalah (kue, kering, panggang). Bumbu tabur atau hiasan kecil tidak dihitung sebagai komponen.',
+            '   Contoh: foto hanya berisi ayam bakar, jadi komponennya satu saja: nama=ayam, kondisi=berminyak, teknik=bakar. Foto nasi campur berisi nasi, ayam goreng, dan telur rebus, jadi komponennya tiga: (nasi, basah, kukus), (ayam, berminyak, goreng), (telur, basah, rebus). Nastar adalah (kue, kering, panggang). Bumbu tabur atau hiasan kecil tidak dihitung sebagai komponen.',
             '   jenis_makanan dan komponen[].nama hanya boleh memakai kode ini: '.$this->daftarKode($opsi['nama']).'. Bahan yang belum dimasak memakai teknik tanpa_teknik. Jika tidak ada kode yang cocok, pakai lainnya.',
             '3b. komponen hanya berisi bahan yang benar-benar terlihat di foto, atau yang memang bagian dari makanan yang disebut pengguna. Jangan menambahkan nasi, ayam, atau bahan lain yang tidak terlihat dan tidak disebut. Paling banyak '.config('cupi.maks_komponen').' komponen.',
             '4. komponen[].kondisi hanya boleh memakai kode ini: '.$this->daftarKode($opsi['kondisi']).'. Kondisi menggambarkan kadar air. Pakai kering hanya untuk bahan yang benar-benar rendah air, misalnya roti, kerupuk, kue kering, meses, selai cokelat atau selai buah kemasan, dan madu. Makanan lembap atau berkuah tidak boleh diberi kondisi kering. Pakai utuh hanya untuk buah atau sayur mentah yang masih utuh, belum dipotong, dikupas, atau dimasak. Buah atau sayur yang sudah dipotong memakai basah. Tauge tidak pernah utuh.',
@@ -200,6 +200,12 @@ class AiService
             'Data dari pengguna:',
             json_encode($dataPengguna, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT),
         ];
+
+        if ($komponenTetap !== null) {
+            $baris[] = '';
+            $baris[] = 'PENTING: pengguna sudah memeriksa dan mengonfirmasi komponen berikut. Pakai komponen ini PERSIS dengan urutan, nama, kondisi, dan teknik yang sama. Susun ulang kondisi_visual, ketidaksesuaian_data, dan pertanyaan adaptif supaya sesuai dengan kondisi dan cara masak yang dikonfirmasi ini:';
+            $baris[] = json_encode($komponenTetap, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+        }
 
         if ($koreksi !== null) {
             $baris[] = '';

@@ -128,7 +128,10 @@ class SesiTest extends TestCase
         $this->denganToken($token)->postJson('/api/sesi/'.$sesiId.'/koreksi-identitas', ['nama_makanan' => 'shiobak potong'])
             ->assertOk()
             ->assertJsonCount(1, 'data.komponen')
-            ->assertJsonPath('data.komponen.0.nama', 'daging_babi');
+            ->assertJsonPath('data.komponen.0.nama', 'daging_babi')
+            ->assertJsonPath('data.input.nama_makanan', 'shiobak potong');
+
+        $this->assertSame('shiobak potong', Stage1Input::first()->nama_makanan);
     }
 
     public function test_batas_dua_puluh_sesi_per_hari(): void
@@ -274,6 +277,36 @@ class SesiTest extends TestCase
         }
 
         $this->assertDatabaseHas('komponen_makanan', ['chat_sesi_id' => $sesiId, 'nama' => 'nasi', 'hasil_cek' => 'tanpa_aturan', 'cek_patogen' => 'lolos']);
+    }
+
+    public function test_konfirmasi_dengan_pilihan_berubah_menganalisis_ulang_tanpa_memakai_jatah_koreksi(): void
+    {
+        [$user, $token] = $this->buatPengguna();
+        $sesiId = $this->buatSesi($token);
+        $this->denganToken($token)->postJson('/api/sesi/'.$sesiId.'/analisa')->assertOk();
+
+        $komponen = $this->komponenPalsu();
+        $komponen[1]['teknik'] = 'bakar';
+
+        $this->denganToken($token)->postJson('/api/sesi/'.$sesiId.'/konfirmasi', ['komponen' => $komponen])
+            ->assertOk()
+            ->assertJsonPath('status', 'pertanyaan')
+            ->assertJsonPath('data.komponen.1.teknik', 'bakar');
+
+        $this->assertSame(2, Stage2Analisa::where('chat_sesi_id', $sesiId)->count());
+        $terakhir = Stage2Analisa::where('chat_sesi_id', $sesiId)->orderByDesc('id')->first();
+        $this->assertTrue($terakhir->json_mentah['analisa_ulang_setelah_konfirmasi']);
+        $this->assertSame('bakar', $terakhir->json_mentah['komponen'][1]['teknik']);
+        $this->assertDatabaseHas('komponen_makanan', ['stage2_id' => $terakhir->id, 'nama' => 'ayam', 'teknik' => 'bakar']);
+        $this->assertSame(2, app(\App\Services\SesiService::class)->sisaKoreksi(ChatSesi::find($sesiId)));
+    }
+
+    public function test_konfirmasi_tanpa_perubahan_tidak_menganalisis_ulang(): void
+    {
+        [$user, $token] = $this->buatPengguna();
+        [$sesiId, $pertanyaan] = $this->sampaiPertanyaan($token);
+
+        $this->assertSame(1, Stage2Analisa::where('chat_sesi_id', $sesiId)->count());
     }
 
     public function test_konfirmasi_menolak_komponen_yang_tidak_sesuai(): void

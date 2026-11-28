@@ -78,7 +78,13 @@ class SesiService
 
     public function sisaKoreksi(ChatSesi $sesi): int
     {
-        $koreksi = max(0, $sesi->analisa()->count() - 1);
+        $koreksi = 0;
+
+        foreach ($sesi->analisa()->get(['json_mentah']) as $analisa) {
+            if (isset($analisa->json_mentah['koreksi_pengguna'])) {
+                $koreksi++;
+            }
+        }
 
         return max(0, config('cupi.maks_koreksi_identitas') - $koreksi);
     }

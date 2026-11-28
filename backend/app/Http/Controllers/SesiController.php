@@ -214,7 +214,10 @@ class SesiController extends Controller
             return $this->respon('batas_koreksi', 'Koreksi identitas hanya bisa dilakukan '.config('cupi.maks_koreksi_identitas').' kali.', [], 422);
         }
 
-        return $this->jalankanAnalisa($dataSesi, trim($data['nama_makanan']));
+        $namaBaru = trim($data['nama_makanan']);
+        $dataSesi->input->update(['nama_makanan' => $namaBaru]);
+
+        return $this->jalankanAnalisa($dataSesi, $namaBaru);
     }
 
     public function konfirmasi(Request $request, string $sesi): JsonResponse
@@ -262,6 +265,7 @@ class SesiController extends Controller
         }
 
         $input = $dataSesi->input;
+        $analisa = $this->analisaUlangKalauBerubah($dataSesi, $analisa, $dikirim);
         $hasilCek = [];
 
         foreach ($dikirim as $item) {
@@ -373,6 +377,56 @@ class SesiController extends Controller
         ]);
     }
 
+    private function analisaUlangKalauBerubah(ChatSesi $sesi, Stage2Analisa $analisa, array $dikirim): Stage2Analisa
+    {
+        $dariAi = $analisa->json_mentah['komponen'];
+        $berubah = false;
+
+        foreach ($dikirim as $indeks => $item) {
+            if ($item['kondisi'] !== $dariAi[$indeks]['kondisi'] || $item['teknik'] !== $dariAi[$indeks]['teknik']) {
+                $berubah = true;
+            }
+        }
+
+        if (! $berubah) {
+            return $analisa;
+        }
+
+        $komponenTetap = [];
+        foreach ($dikirim as $indeks => $item) {
+            $komponenTetap[] = [
+                'nama' => $item['nama'],
+                'kondisi' => $item['kondisi'],
+                'teknik' => $item['teknik'],
+                'jumlah' => $dariAi[$indeks]['jumlah'],
+            ];
+        }
+
+        $hasil = $this->ai->analisaPertama($sesi->input, null, $komponenTetap);
+
+        if ($hasil === null || $hasil['bisa_dinilai'] === false || count($hasil['komponen']) !== count($komponenTetap)) {
+            return $analisa;
+        }
+
+        $json = $hasil;
+        $json['komponen'] = $komponenTetap;
+        $json['ada_foto'] = $sesi->input->jalur_foto !== null;
+        $json['analisa_ulang_setelah_konfirmasi'] = true;
+
+        $analisaBaru = Stage2Analisa::create([
+            'chat_sesi_id' => $sesi->id,
+            'user_id' => $sesi->user_id,
+            'nama_makanan' => $analisa->nama_makanan,
+            'porsi_orang' => $analisa->porsi_orang,
+            'json_mentah' => $json,
+            'nama_model' => $this->ai->namaModel('pertama'),
+            'versi_prompt' => config('cupi.versi_prompt'),
+        ]);
+        $this->sesiService->ingatAnalisaTerakhir($sesi, $analisaBaru);
+
+        return $analisaBaru;
+    }
+
     private function jalankanAnalisa(ChatSesi $sesi, ?string $koreksi): JsonResponse
     {
         $hasil = $this->ai->analisaPertama($sesi->input, $koreksi);
@@ -413,7 +467,10 @@ class SesiController extends Controller
         ]);
         $this->sesiService->ingatAnalisaTerakhir($sesi, $analisa);
 
-        return $this->respon('konfirmasi_identitas', 'Periksa identitas makanan dan komponennya.', $this->sesiService->dataKonfirmasi($sesi, $analisa));
+        $data = $this->sesiService->dataKonfirmasi($sesi, $analisa);
+        $data['input'] = $this->sesiService->ringkasanInput($sesi->input);
+
+        return $this->respon('konfirmasi_identitas', 'Periksa identitas makanan dan komponennya.', $data);
     }
 
     private function responPerLangkah(ChatSesi $sesi): JsonResponse
