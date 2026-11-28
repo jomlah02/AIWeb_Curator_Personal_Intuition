@@ -14,6 +14,7 @@ function Pengingat({ item, now, onSimpan }) {
   const [nilai, setNilai] = useState('')
   const [sibuk, setSibuk] = useState(false)
   const [galat, setGalat] = useState('')
+  const [konfirmasiHapus, setKonfirmasiHapus] = useState(false)
 
   const simpan = async (waktuIso) => {
     setSibuk(true)
@@ -22,6 +23,7 @@ function Pengingat({ item, now, onSimpan }) {
       await onSimpan(item.id, waktuIso)
       setBuka(false)
       setNilai('')
+      setKonfirmasiHapus(false)
     } catch (error) {
       setGalat(error.message)
     } finally {
@@ -45,9 +47,20 @@ function Pengingat({ item, now, onSimpan }) {
         <Text fontFamily="mono" fontSize="12px" color={waktu <= now ? 'status.caution' : 'fg.muted'}>
           {waktu <= now ? 'Waktunya dicek lagi' : 'Pengingat'} · {formatMoment(waktu, now)}
         </Text>
-        <TextButton fontSize="10px" onClick={() => simpan(null)} disabled={sibuk}>
-          Hapus pengingat
-        </TextButton>
+        {konfirmasiHapus ? (
+          <HStack spacing={3}>
+            <TextButton fontSize="10px" color="status.danger" onClick={() => simpan(null)} disabled={sibuk}>
+              {sibuk ? 'Menghapus…' : 'Ya, hapus pengingat'}
+            </TextButton>
+            <TextButton fontSize="10px" onClick={() => setKonfirmasiHapus(false)} disabled={sibuk}>
+              Batal
+            </TextButton>
+          </HStack>
+        ) : (
+          <TextButton fontSize="10px" onClick={() => setKonfirmasiHapus(true)}>
+            Hapus pengingat
+          </TextButton>
+        )}
         {galat && <Text fontSize="xs" color="status.danger">{galat}</Text>}
       </Flex>
     )
