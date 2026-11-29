@@ -7,25 +7,21 @@ RUN apt-get update \
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
-RUN useradd -m -u 1000 cupi
-
 WORKDIR /app
 
-COPY --chown=cupi:cupi composer.json composer.lock ./
+COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-scripts --no-autoloader --no-interaction --prefer-dist
 
-COPY --chown=cupi:cupi . .
+COPY . .
 RUN composer dump-autoload --optimize --no-dev \
     && mkdir -p storage/app/private storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
-    && chown -R cupi:cupi /app \
+    && chmod -R 775 storage bootstrap/cache \
     && sed -i 's/\r$//' docker/start.sh \
     && chmod +x docker/start.sh
 
-USER cupi
-
-ENV PORT=7860 \
+ENV PORT=80 \
     PHP_CLI_SERVER_WORKERS=4
 
-EXPOSE 7860
+EXPOSE 80
 
 CMD ["docker/start.sh"]

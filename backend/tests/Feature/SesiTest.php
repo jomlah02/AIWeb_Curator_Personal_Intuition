@@ -45,6 +45,24 @@ class SesiTest extends TestCase
         $this->assertSame('berjalan', ChatSesi::first()->status);
     }
 
+    public function test_foto_bisa_disimpan_di_database_untuk_server_tanpa_disk(): void
+    {
+        config(['cupi.foto_disk' => 'database', 'cache.default' => 'database']);
+        [$user, $token] = $this->buatPengguna();
+
+        $sesiId = $this->buatSesi($token);
+        $jalurFoto = Stage1Input::first()->jalur_foto;
+
+        $this->assertStringStartsWith('foto-sesi/', $jalurFoto);
+        Storage::disk('local')->assertMissing($jalurFoto);
+        $this->assertNotNull(\Illuminate\Support\Facades\Cache::store('database')->get('foto:'.$jalurFoto));
+
+        $this->denganToken($token)->postJson('/api/sesi/'.$sesiId.'/analisa')->assertOk();
+
+        $this->denganToken($token)->deleteJson('/api/sesi/'.$sesiId)->assertOk();
+        $this->assertNull(\Illuminate\Support\Facades\Cache::store('database')->get('foto:'.$jalurFoto));
+    }
+
     public function test_format_foto_tidak_valid_ditolak(): void
     {
         [$user, $token] = $this->buatPengguna();

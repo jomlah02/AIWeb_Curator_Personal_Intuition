@@ -10,13 +10,13 @@ use App\Models\Stage2Analisa;
 use App\Models\Stage3Jawaban;
 use App\Services\AiService;
 use App\Services\AturanService;
+use App\Services\FotoService;
 use App\Services\HasilService;
 use App\Services\SesiService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\Storage;
 use Throwable;
 
 class SesiController extends Controller
@@ -29,8 +29,11 @@ class SesiController extends Controller
 
     private HasilService $hasilService;
 
-    public function __construct(SesiService $sesiService, AiService $ai, AturanService $aturan, HasilService $hasilService)
+    private FotoService $foto;
+
+    public function __construct(SesiService $sesiService, AiService $ai, AturanService $aturan, HasilService $hasilService, FotoService $foto)
     {
+        $this->foto = $foto;
         $this->sesiService = $sesiService;
         $this->ai = $ai;
         $this->aturan = $aturan;
@@ -118,10 +121,9 @@ class SesiController extends Controller
             $namaMakanan = trim($data['nama_makanan']);
         }
 
-        $disk = config('cupi.foto_disk');
         $jalurFoto = null;
         if ($request->hasFile('foto')) {
-            $jalurFoto = $request->file('foto')->store('foto-sesi', $disk);
+            $jalurFoto = $this->foto->simpan($request->file('foto'));
         }
 
         if ($detail === '') {
@@ -152,7 +154,7 @@ class SesiController extends Controller
         } catch (Throwable $e) {
             DB::rollBack();
             if ($jalurFoto !== null) {
-                Storage::disk($disk)->delete($jalurFoto);
+                $this->foto->hapus($jalurFoto);
             }
             throw $e;
         }

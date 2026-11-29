@@ -6,7 +6,6 @@ use App\Models\OpsiAtribut;
 use App\Models\Stage1Input;
 use App\Services\Ai\AiPalsu;
 use App\Services\Ai\GeminiClient;
-use Illuminate\Support\Facades\Storage;
 
 class AiService
 {
@@ -16,8 +15,11 @@ class AiService
 
     private AiPalsu $palsu;
 
-    public function __construct(ValidasiAiService $validasi, GeminiClient $gemini, AiPalsu $palsu)
+    private FotoService $foto;
+
+    public function __construct(ValidasiAiService $validasi, GeminiClient $gemini, AiPalsu $palsu, FotoService $foto)
     {
+        $this->foto = $foto;
         $this->validasi = $validasi;
         $this->gemini = $gemini;
         $this->palsu = $palsu;
@@ -126,16 +128,7 @@ class AiService
 
     private function bacaFoto(Stage1Input $input): ?array
     {
-        $disk = Storage::disk(config('cupi.foto_disk'));
-
-        if (! $disk->exists($input->jalur_foto)) {
-            return null;
-        }
-
-        return [
-            'mime' => $disk->mimeType($input->jalur_foto),
-            'data' => base64_encode($disk->get($input->jalur_foto)),
-        ];
+        return $this->foto->baca($input->jalur_foto);
     }
 
     private function perpanjangWaktu(): void

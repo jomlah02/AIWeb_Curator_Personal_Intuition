@@ -7,7 +7,6 @@ use App\Models\Stage1Input;
 use App\Models\Stage2Analisa;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -15,9 +14,12 @@ class SesiService
 {
     private AturanService $aturan;
 
-    public function __construct(AturanService $aturan)
+    private FotoService $foto;
+
+    public function __construct(AturanService $aturan, FotoService $foto)
     {
         $this->aturan = $aturan;
+        $this->foto = $foto;
     }
 
     public function cariMilik(User $user, string $id): ?ChatSesi
@@ -222,7 +224,7 @@ class SesiService
         }
 
         if ($jalurFoto !== null) {
-            Storage::disk(config('cupi.foto_disk'))->delete($jalurFoto);
+            $this->foto->hapus($jalurFoto);
         }
     }
 }
