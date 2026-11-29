@@ -4,6 +4,10 @@ return [
     'default' => env('MAIL_MAILER', 'log'),
 
     'mailers' => [
+        'brevo' => [
+            'transport' => 'brevo',
+        ],
+
         'smtp' => [
             'transport' => 'smtp',
             'scheme' => env('MAIL_SCHEME'),
