@@ -389,7 +389,7 @@ class SesiTest extends TestCase
         ])->assertOk()
             ->assertJsonPath('data.estimasi.kode', 'perlu_waspada')
             ->assertJsonPath('data.risiko_patogen.terlewati', false)
-            ->assertJsonPath('data.estimasi_sisa_umur.menit', 0)
+            ->assertJsonPath('data.estimasi_sisa_umur.menit', 2320)
             ->assertJsonPath('data.saran_donasi', false);
     }
 

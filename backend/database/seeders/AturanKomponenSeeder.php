@@ -12,6 +12,16 @@ class AturanKomponenSeeder extends Seeder
 
     private const SEMUA_TEKNIK = ['tanpa_teknik', 'rebus', 'goreng', 'bakar', 'panggang', 'kukus', 'lainnya'];
 
+    private const KONDISI_LEMBAP = ['basah', 'mengandung_air', 'berminyak', 'berlemak'];
+
+    private const TEKNIK_MATANG = ['rebus', 'goreng', 'bakar', 'panggang', 'kukus', 'lainnya'];
+
+    private const BAHAN_SISA_MATANG = [
+        'ayam', 'daging_sapi', 'daging_babi', 'daging_kambing', 'daging_olahan', 'ikan', 'udang', 'cumi', 'kerang',
+        'telur', 'tahu', 'tempe', 'mi', 'bihun', 'kentang', 'ubi', 'umbi', 'sayur', 'sayur_daun', 'kubis', 'wortel',
+        'labu', 'jamur_konsumsi', 'kuah', 'santan', 'sambal',
+    ];
+
     public function run(): void
     {
         $sumberNasi = SumberReferensi::where('url', SumberReferensiSeeder::URL_FSS_NASI)->firstOrFail()->id;
@@ -19,6 +29,16 @@ class AturanKomponenSeeder extends Seeder
         $sumberFoodKeeper = SumberReferensi::where('url', SumberReferensiSeeder::URL_FOODKEEPER)->firstOrFail()->id;
         $sumberNmsu = SumberReferensi::where('url', SumberReferensiSeeder::URL_NMSU)->firstOrFail()->id;
         $sumberOsu = SumberReferensi::where('url', SumberReferensiSeeder::URL_OSU)->firstOrFail()->id;
+        $sumberUsda = SumberReferensi::where('url', SumberReferensiSeeder::URL_USDA_SISA)->firstOrFail()->id;
+
+        $teksSisaMatang = 'Sisa makanan matang di kulkas (4°C atau lebih dingin) sebaiknya habis dalam 3–4 hari. Sistem memakai 3 hari.';
+        foreach (self::BAHAN_SISA_MATANG as $nama) {
+            foreach (self::KONDISI_LEMBAP as $kondisi) {
+                foreach (self::TEKNIK_MATANG as $teknik) {
+                    $this->simpan($nama, $kondisi, $teknik, 'dingin', 4320, $teksSisaMatang, $sumberUsda);
+                }
+            }
+        }
 
         $teksNasi = 'Nasi matang sebaiknya didinginkan secepatnya (idealnya dalam 1 jam), disimpan di kulkas, dan dimakan dalam 24 jam. Panaskan ulang sampai benar-benar panas dan jangan memanaskan ulang lebih dari sekali.';
         foreach (['nasi', 'bubur'] as $nama) {

@@ -76,8 +76,18 @@ class AturanTest extends TestCase
         $this->assertSame(4320, $mentah['batas_patogen_menit']);
 
         $matang = $this->cek('dingin', 2000, 'ayam', 'berminyak', 'goreng');
-        $this->assertSame('tanpa_aturan', $matang['hasil_cek']);
+        $this->assertSame('lolos', $matang['hasil_cek']);
+        $this->assertSame(4320, $matang['batas_menit']);
         $this->assertSame('lolos', $matang['cek_patogen']);
+    }
+
+    public function test_sisa_makanan_matang_di_kulkas_tiga_hari_tanpa_menimpa_aturan_khusus(): void
+    {
+        $this->assertSame(4320, $this->cek('dingin', 100, 'kuah', 'mengandung_air', 'rebus')['batas_menit']);
+        $this->assertSame('melewati_batas', $this->cek('dingin', 5000, 'sayur', 'basah', 'rebus')['hasil_cek']);
+        $this->assertSame(1440, $this->cek('dingin', 100, 'nasi', 'basah', 'kukus')['batas_menit']);
+        $this->assertSame(10080, $this->cek('dingin', 100, 'telur', 'basah', 'rebus')['batas_menit']);
+        $this->assertSame('tanpa_aturan', $this->cek('ruang', 100, 'ayam', 'berminyak', 'goreng')['hasil_cek']);
     }
 
     public function test_kue_kering_tidak_ikut_batas_dua_jam(): void
