@@ -1,5 +1,5 @@
 {
-  "name": "spoiled_food_detector-ai-with_curator-website",
+  "name": "aiweb-cupi",
   "version": "0.0.0",
   "private": true,
   "description": "This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.",
