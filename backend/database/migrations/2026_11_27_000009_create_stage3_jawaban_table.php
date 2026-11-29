@@ -10,9 +10,9 @@ return new class extends Migration
     {
         Schema::create('stage3_jawaban', function (Blueprint $table) {
             $table->id();
-            $table->foreignUuid('chat_sesi_id')->unique()->constrained('chat_sesi')->cascadeOnDelete(); // satu baris per sesi
+            $table->foreignUuid('chat_sesi_id')->unique()->constrained('chat_sesi')->cascadeOnDelete();
             $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
-            $table->json('json_jawaban'); // contoh: {"1": "a", "2": "tidak_yakin"}
+            $table->json('json_jawaban');
             $table->timestamps();
         });
     }

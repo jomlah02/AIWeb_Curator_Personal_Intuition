@@ -7,6 +7,11 @@ import StepHeader from './StepHeader'
 
 const MAX_AGE_HOURS = 24 * 120
 
+function keteranganWaktu(option, now) {
+  if (option.id === 'just_now') return '≤ 30 menit lalu'
+  return formatAgo(option.value, now)
+}
+
 function StepTime({ answers, update, advance, next, now }) {
   const [showCustom, setShowCustom] = useState(answers.cookedChoice === 'custom')
   const [error, setError] = useState('')
@@ -19,7 +24,21 @@ function StepTime({ answers, update, advance, next, now }) {
     update({ cookedAt: ms, cookedChoice: 'custom' })
   }
 
-  const handleCustomContinue = () => {
+  const bukaTutupCustom = () => {
+    setError('')
+    setShowCustom(!showCustom)
+  }
+
+  const lanjut = () => {
+    if (!showCustom) {
+      if (answers.cookedChoice === null || answers.cookedChoice === 'custom') {
+        setError('Pilih kapan makanan dimasak atau dibeli dulu.')
+        return
+      }
+      next()
+      return
+    }
+
     const ms = answers.cookedAt
     if (answers.cookedChoice !== 'custom' || !Number.isFinite(ms)) {
       setError('Pilih tanggal dan jamnya dulu.')
@@ -30,7 +49,7 @@ function StepTime({ answers, update, advance, next, now }) {
       return
     }
     if ((now - ms) / HOUR > MAX_AGE_HOURS) {
-      setError('Lebih dari 4 bulan lalu? Sebaiknya jangan dimakan.')
+      setError('Waktu simpan lebih dari 4 bulan tidak bisa dinilai di sini.')
       return
     }
     next()
@@ -40,17 +59,18 @@ function StepTime({ answers, update, advance, next, now }) {
     <Box>
       <StepHeader
         title="Kapan dimasak atau dibeli?"
-        subtitle="Kira-kira saja, sudah dibedakan berdasarkan cakupan."
+        subtitle="Kira-kira saja. Kalau tidak tahu pasti, pilih perkiraan yang paling lama."
       />
 
       <SimpleGrid columns={2} spacing={2}>
         {options.map((option) => (
           <Chip
             key={option.id}
-            sub={formatAgo(option.value, now)}
+            sub={keteranganWaktu(option, now)}
             selected={answers.cookedChoice === option.id}
             onClick={() => {
               setShowCustom(false)
+              setError('')
               advance({ cookedAt: option.value, cookedChoice: option.id })
             }}
             py={3}
@@ -65,7 +85,7 @@ function StepTime({ answers, update, advance, next, now }) {
           title="Tahu jam pastinya"
           description="Pilih tanggal dan jam"
           selected={showCustom}
-          onClick={() => setShowCustom(true)}
+          onClick={bukaTutupCustom}
         />
         <Collapse in={showCustom} animateOpacity>
           <Box pt={1} pb={2}>
@@ -82,26 +102,19 @@ function StepTime({ answers, update, advance, next, now }) {
               onChange={(e) => handleCustomChange(e.target.value)}
               aria-label="Tanggal dan jam dimasak"
             />
-            {error && (
-              <Text fontSize="sm" color="status.danger" mt={2}>
-                {error}
-              </Text>
-            )}
-            <Button variant="primary" size="lg" w="100%" mt={3} onClick={handleCustomContinue}>
-              Lanjut →
-            </Button>
           </Box>
         </Collapse>
-        <OptionCard
-          title="Pemberian"
-          description="Misalnya dari acara, atau dikasih orang"
-          selected={answers.cookedChoice === 'given'}
-          onClick={() => {
-            setShowCustom(false)
-            advance({ cookedAt: null, cookedChoice: 'given' })
-          }}
-        />
       </VStack>
+
+      {error && (
+        <Text fontSize="sm" color="status.danger" mt={4}>
+          {error}
+        </Text>
+      )}
+
+      <Button variant="primary" size="lg" w="100%" mt={8} onClick={lanjut}>
+        Lanjut →
+      </Button>
     </Box>
   )
 }

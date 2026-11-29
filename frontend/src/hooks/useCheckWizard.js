@@ -1,217 +1,272 @@
-import { useState } from 'react'
-import { isColdStorage } from '../constants/food'
-import { analyzeFood, buildAnalyzePayload, getAnalysisView } from '../lib/api'
-import { evaluateFood } from '../lib/evaluateFood'
+import { useEffect, useState } from 'react'
+import { getPreRoom, isColdStorage } from '../constants/food'
+import { ApiError, api } from '../lib/api'
+import { menitSejak } from '../lib/time'
 
-// Sesi 1: pertanyaan yang dijawab sebelum analisa backend.
 export const CHECK_STEPS = ['food', 'storage', 'time', 'extras']
-// Sesi 2: hasil analisa awal + pertanyaan bau/tampilan.
-export const SENSORY_STEP = CHECK_STEPS.length
-export const RESULT_STEP = CHECK_STEPS.length + 1
+export const TAHAP = ['food', 'storage', 'time', 'extras', 'identitas', 'pertanyaan']
 
 const EMPTY_ANSWERS = {
-  foodName: '',
-  categoryId: 'cooked',
-  categoryTouched: false,
-  sensory: null,
-  sensoryFlags: [],
-  cookedChoice: null,
-  cookedAt: null,
-  storageId: null,
-  preRoom: null,
   photoFile: null,
   imagePreview: null,
+  foodName: '',
+  suhu: null,
+  tempatSimpan: null,
+  preRoom: null,
+  cookedChoice: null,
+  cookedAt: null,
   notes: '',
+  tempatDetail: '',
+  suhuAngka: '',
 }
 
 export function isStepAnswered(step, answers) {
-  switch (step) {
-    case 'food':
-      return answers.foodName.trim().length > 0 || Boolean(answers.imagePreview)
-    case 'sensory':
-      if (answers.sensory === 'flags') return answers.sensoryFlags.length > 0
-      return answers.sensory !== null
-    case 'time':
-      return answers.cookedChoice !== null
-    case 'storage':
-      if (!answers.storageId) return false
-      return !isColdStorage(answers.storageId) || !!answers.preRoom
-    default:
-      return false
-  }
+  if (step === 'food') return Boolean(answers.photoFile) || answers.foodName.trim().length >= 2
+  if (step === 'storage') return Boolean(answers.suhu && answers.tempatSimpan)
+  if (step === 'time') return answers.cookedChoice !== null && Number.isFinite(answers.cookedAt)
+  return false
 }
 
-const makeId = () =>
-  `CUPI-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 1000)}`
-
-function localAnalysis(answers, profile, now) {
-  const trimmed = answers.foodName.trim()
-  const foodName = trimmed ? trimmed.charAt(0).toUpperCase() + trimmed.slice(1) : 'Makanan ini'
-  const evaluation = evaluateFood({
-    ...answers,
-    foodName,
-    strictRoomTempAlert: profile.strictRoomTempAlert,
-    now,
-  })
-  return {
-    status: evaluation.status,
-    headline: evaluation.headline,
-    summary: evaluation.summary,
-    food_name: foodName,
-    source: 'local',
+function susunDetail(answers) {
+  const bagian = []
+  if (answers.notes.trim()) bagian.push(answers.notes.trim())
+  if (isColdStorage(answers.suhu) && answers.preRoom) {
+    const pre = getPreRoom(answers.preRoom)
+    const tempat = answers.suhu === 'freezer' ? 'freezer' : 'kulkas'
+    bagian.push(`Sebelum masuk ${tempat}, sempat di suhu ruang: ${pre.label.toLowerCase()}.`)
   }
+  return bagian.join(' ')
 }
 
-export function useCheckWizard({ profile, onSave }) {
+function buatFormData(answers, now, panasTerjaga) {
+  const data = new FormData()
+  if (answers.photoFile) {
+    data.append('foto', answers.photoFile, answers.photoFile.name || 'makanan.jpg')
+    data.append('setuju_kirim_foto_ke_ai', '1')
+  }
+  if (answers.foodName.trim()) data.append('nama_makanan', answers.foodName.trim())
+  data.append('waktu_menit', String(menitSejak(answers.cookedAt, now)))
+  data.append('tempat_simpan', answers.tempatSimpan)
+  data.append('suhu', answers.suhu)
+
+  const suhuAngka = Number(answers.suhuAngka)
+  if (answers.suhuAngka !== '' && Number.isFinite(suhuAngka)) {
+    data.append('suhu_angka', String(suhuAngka))
+  }
+
+  if (answers.tempatDetail.trim()) data.append('tempat_detail', answers.tempatDetail.trim().slice(0, 500))
+
+  const detail = susunDetail(answers)
+  if (detail) data.append('detail_tambahan', detail.slice(0, 1000))
+
+  if (panasTerjaga !== null) data.append('panas_terus_terjaga', panasTerjaga ? '1' : '0')
+
+  return data
+}
+
+function bacaRespon(respon) {
+  const status = respon.status
+  const data = { ...(respon.data || {}), pesan: respon.pesan }
+
+  if (status === 'tidak_ada_sesi') return { phase: 'form', sesiId: null, data: null }
+  if (status === 'sesi_dibuat' || status === 'menunggu_analisa') {
+    return { phase: 'analisa', sesiId: data.sesi_id, data }
+  }
+  if (status === 'konfirmasi_identitas') return { phase: 'identitas', sesiId: data.sesi_id, data }
+  if (status === 'pertanyaan') return { phase: 'pertanyaan', sesiId: data.sesi_id, data }
+  if (status === 'selesai') return { phase: 'hasil', sesiId: null, data, selesai: true }
+  if (status === 'tidak_bisa_dinilai') return { aiGagal: data }
+  return null
+}
+
+function tahapDariFase(phase, step) {
+  if (phase === 'form') return step
+  if (phase === 'analisa' || phase === 'identitas') return 4
+  return 5
+}
+
+export function useCheckWizard({ onSelesai }) {
   const [answers, setAnswers] = useState(EMPTY_ANSWERS)
   const [step, setStep] = useState(0)
-  const [phase, setPhase] = useState('form')
-  const [analysis, setAnalysis] = useState(null)
-  const [analysisNotice, setAnalysisNotice] = useState('')
-  const [result, setResult] = useState(null)
-  const [editingId, setEditingId] = useState(null)
-  const [submitting, setSubmitting] = useState(false)
-  const [submitError, setSubmitError] = useState('')
+  const [phase, setPhase] = useState('memuat')
+  const [sesiId, setSesiId] = useState(null)
+  const [data, setData] = useState(null)
+  const [opsi, setOpsi] = useState(null)
+  const [sibuk, setSibuk] = useState(false)
+  const [galat, setGalat] = useState('')
+  const [aiGagal, setAiGagal] = useState(null)
+  const [tanyaPanas, setTanyaPanas] = useState(false)
+  const [info, setInfo] = useState('')
+  const terapkan = (respon) => {
+    const hasil = bacaRespon(respon)
+    if (!hasil) return
+    if (hasil.aiGagal) {
+      setAiGagal(hasil.aiGagal)
+      return
+    }
+    setAiGagal(null)
+    setPhase(hasil.phase)
+    setSesiId(hasil.sesiId)
+    setData(hasil.data)
+    if (hasil.resetForm) {
+      setAnswers(EMPTY_ANSWERS)
+      setStep(0)
+    }
+    if (hasil.info) setInfo(hasil.info)
+    if (hasil.selesai && onSelesai) onSelesai()
+    window.scrollTo({ top: 0 })
+  }
+
+  useEffect(() => {
+    let aktif = true
+
+    async function muatAwal() {
+      try {
+        const permintaanOpsi = api.opsi()
+        const permintaanSesi = api.sesiAktif()
+        const responOpsi = await permintaanOpsi
+        const responSesi = await permintaanSesi
+        if (!aktif) return
+
+        setOpsi(responOpsi.data)
+
+        const hasil = bacaRespon(responSesi)
+        if (hasil && hasil.phase) {
+          setPhase(hasil.phase)
+          setSesiId(hasil.sesiId)
+          setData(hasil.data)
+        } else {
+          setPhase('form')
+        }
+      } catch (error) {
+        if (!aktif) return
+        setGalat(error.message)
+        setPhase('form')
+      }
+    }
+
+    muatAwal()
+
+    return () => {
+      aktif = false
+    }
+  }, [])
 
   const update = (patch) => setAnswers((prev) => ({ ...prev, ...patch }))
+
   const goTo = (index) => {
-    setPhase(index >= RESULT_STEP ? 'result' : index >= SENSORY_STEP ? 'sensory' : 'form')
+    setPhase('form')
     setStep(index)
     window.scrollTo({ top: 0 })
   }
   const next = () => goTo(Math.min(step + 1, CHECK_STEPS.length - 1))
   const back = () => goTo(Math.max(step - 1, 0))
 
-  // delay dikit biar pilihannya keliatan dulu
   const advance = (patch) => {
     if (patch) update(patch)
     setTimeout(() => {
-      setPhase('form')
       setStep((s) => Math.min(s + 1, CHECK_STEPS.length - 1))
       window.scrollTo({ top: 0 })
     }, 180)
   }
 
-  // Sesi 1 selesai -> kirim ke backend, lalu masuk Sesi 2.
-  const submit = async () => {
-    if (submitting) return
-    setSubmitError('')
-    setAnalysisNotice('')
-    setSubmitting(true)
-    try {
-      const payload = buildAnalyzePayload({ answers, now: Date.now() })
-      const response = await analyzeFood(payload)
-      setAnalysis(response)
-      goTo(SENSORY_STEP)
-    } catch (error) {
-      // Backend belum tersambung / endpoint belum siap: jangan bikin user
-      // mentok di step terakhir. Hasil awal tetap bisa dihitung lokal.
-      console.warn('Analisa backend gagal, memakai hasil lokal:', error)
-      const now = Date.now()
-      setAnalysis(localAnalysis(answers, profile, now))
-      setAnalysisNotice('Backend analisa belum tersambung. Hasil awal dihitung dari jawabanmu.')
-      goTo(SENSORY_STEP)
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  // Sesi 2 selesai -> simpan hasil akhir.
-  const finish = (patch) => {
-    const now = Date.now()
-    const finalAnswers = patch ? { ...answers, ...patch } : answers
-    const view = getAnalysisView(analysis, finalAnswers.foodName)
-    const trimmed = (finalAnswers.foodName || view.foodName || '').trim()
-    const foodName = trimmed ? trimmed.charAt(0).toUpperCase() + trimmed.slice(1) : 'Makanan ini'
-    const evaluation = evaluateFood({
-      ...finalAnswers,
-      foodName,
-      strictRoomTempAlert: profile.strictRoomTempAlert,
-      now,
-    })
-    const record = {
-      id: editingId || makeId(),
-      checkedAt: now,
-      foodName,
-      categoryId: finalAnswers.categoryId,
-      sensory: finalAnswers.sensory,
-      sensoryFlags: finalAnswers.sensoryFlags,
-      cookedChoice: finalAnswers.cookedChoice,
-      cookedAt: finalAnswers.cookedAt,
-      storageId: finalAnswers.storageId,
-      preRoom: finalAnswers.preRoom,
-      imagePreview: finalAnswers.imagePreview,
-      notes: finalAnswers.notes.trim(),
-      outcome: null,
-      closedAt: null,
-      ...evaluation,
-    }
-    onSave(record)
-    setResult(record)
-    goTo(RESULT_STEP)
-  }
-
   const reset = () => {
     setAnswers(EMPTY_ANSWERS)
-    setAnalysis(null)
-    setAnalysisNotice('')
-    setResult(null)
-    setEditingId(null)
-    setSubmitError('')
-    setSubmitting(false)
-    setPhase('form')
     setStep(0)
+    setPhase('form')
+    setSesiId(null)
+    setData(null)
+    setGalat('')
+    setAiGagal(null)
+    setInfo('')
+    setTanyaPanas(false)
   }
 
-  // jawaban lama dipakai lagi, cuma bau/tampilan yg dicek ulang
-  const startRecheck = (item) => {
-    setAnswers({
-      ...EMPTY_ANSWERS,
-      foodName: item.foodName,
-      categoryId: item.categoryId,
-      categoryTouched: true,
-      cookedChoice: item.cookedChoice ?? (item.cookedAt ? 'custom' : 'given'),
-      cookedAt: item.cookedAt,
-      storageId: item.storageId,
-      preRoom: item.preRoom,
-      imagePreview: item.imagePreview,
-      notes: item.notes || '',
+  const jalankan = async (aksi) => {
+    if (sibuk) return
+    setSibuk(true)
+    setGalat('')
+    setInfo('')
+    try {
+      await aksi()
+    } catch (error) {
+      if (error instanceof ApiError && error.httpStatus === 404 && sesiId) {
+        reset()
+        setGalat('Sesi ini sudah tidak ada. Silakan mulai cek baru.')
+      } else {
+        setGalat(error.message)
+      }
+    } finally {
+      setSibuk(false)
+    }
+  }
+
+  const kirimInput = (panasTerjaga = null) =>
+    jalankan(async () => {
+      let respon
+      try {
+        respon = await api.buatSesi(buatFormData(answers, Date.now(), panasTerjaga))
+      } catch (error) {
+        if (error instanceof ApiError && error.kode === 'butuh_konfirmasi_panas') {
+          setTanyaPanas(true)
+          return
+        }
+        throw error
+      }
+      terapkan(respon)
+      terapkan(await api.analisa(respon.data.sesi_id))
     })
-    setAnalysis(item)
-    setAnalysisNotice('')
-    setResult(null)
-    setEditingId(item.id)
-    setSubmitError('')
-    setPhase('sensory')
-    setStep(SENSORY_STEP)
+
+  const jawabPanas = (terjaga) => {
+    setTanyaPanas(false)
+    kirimInput(terjaga)
   }
 
-  const hasProgress = answers.foodName.trim().length > 0 || Boolean(answers.imagePreview) || step > 0
+  const mulaiAnalisa = () => jalankan(async () => terapkan(await api.analisa(sesiId)))
+  const koreksi = (nama) => jalankan(async () => terapkan(await api.koreksiIdentitas(sesiId, nama)))
+  const konfirmasi = (komponen) => jalankan(async () => terapkan(await api.konfirmasi(sesiId, komponen)))
+  const kirimJawaban = (jawaban) => jalankan(async () => terapkan(await api.jawaban(sesiId, jawaban)))
+
+  const batalkanSesi = () =>
+    jalankan(async () => {
+      if (sesiId) await api.hapusSesi(sesiId, false)
+      reset()
+    })
+
+  const sedangBerjalan = phase === 'analisa' || phase === 'identitas' || phase === 'pertanyaan'
+  const hasProgress = sedangBerjalan || (phase === 'form' && (Boolean(answers.photoFile) || Boolean(answers.foodName.trim()) || step > 0))
 
   return {
     answers,
     step,
     phase,
-    stepName: phase === 'sensory' ? 'sensory' : CHECK_STEPS[step],
+    stepName: CHECK_STEPS[step],
+    tahapAktif: tahapDariFase(phase, step),
+    data,
+    opsi,
+    sibuk,
+    galat,
+    aiGagal,
+    info,
+    tanyaPanas,
+    sesiId,
     isForm: phase === 'form',
-    isSensory: phase === 'sensory',
-    isResult: phase === 'result' && Boolean(result),
-    result,
-    analysis,
-    analysisNotice,
-    isRecheck: Boolean(editingId),
+    isResult: phase === 'hasil',
+    sedangBerjalan,
     hasProgress,
-    submitting,
-    submitError,
-    totalSteps: phase === 'sensory' ? SENSORY_STEP + 1 : CHECK_STEPS.length,
     update,
     goTo,
     next,
     back,
     advance,
-    submit,
-    finish,
     reset,
-    startRecheck,
+    kirimInput,
+    jawabPanas,
+    batalTanyaPanas: () => setTanyaPanas(false),
+    mulaiAnalisa,
+    koreksi,
+    konfirmasi,
+    kirimJawaban,
+    batalkanSesi,
   }
 }

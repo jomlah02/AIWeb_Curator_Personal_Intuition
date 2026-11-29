@@ -1,26 +1,14 @@
-export const STATUS = {
-  OK: 'ok',
-  CAUTION: 'caution',
-  DANGER: 'danger',
-  INFO: 'info',
+export const DISCLAIMER = 'Ini estimasi, bukan vonis keamanan dan bukan pengganti uji laboratorium.'
+
+export const ESTIMASI = {
+  tidak_layak_dimakan: { status: 'danger', stempel: 'Tidak layak dimakan' },
+  perlu_waspada: { status: 'caution', stempel: 'Perlu waspada' },
+  tidak_ditemukan_tanda_basi: { status: 'info', stempel: 'Tidak ditemukan tanda basi' },
+  melewati_batas_waktu_simpan: { status: 'danger', stempel: 'Melewati batas waktu simpan' },
+  tidak_disarankan_dimakan: { status: 'danger', stempel: 'Tidak disarankan dimakan' },
+  tidak_ditemukan_tanda_bahaya: { status: 'info', stempel: 'Tidak ditemukan tanda bahaya' },
 }
 
-export const STATUS_LABELS = {
-  ok: 'Layak, dengan catatan',
-  caution: 'Hati-hati',
-  danger: 'Jangan dikonsumsi',
-  info: 'Perlu info',
-}
-
-export const STATUS_STAMPS = {
-  ok: 'Layak',
-  caution: 'Hati-hati',
-  danger: 'Jangan dimakan',
-  info: 'Perlu info',
-}
-
-export const OUTCOMES = {
-  eaten: 'Dimakan',
-  shared: 'Dibagikan',
-  tossed: 'Dibuang',
+export function getEstimasi(kode) {
+  return ESTIMASI[kode] || { status: 'info', stempel: 'Perlu info' }
 }

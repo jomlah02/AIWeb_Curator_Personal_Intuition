@@ -1,170 +1,132 @@
-import { getPreRoom, getStorage } from '../constants/food'
-import { COOKED_TIME_LABELS, formatAgo, toLocalInputValue } from './time'
+const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000/api').replace(/\/$/, '')
+const KUNCI_TOKEN = 'cupi_token'
+const KUNCI_USER = 'cupi_user'
 
-const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '')
-const ANALYZE_PATH = import.meta.env.VITE_ANALYZE_PATH || '/api/analyze'
-
-function dataUrlToBlob(dataUrl) {
-  const [meta, payload] = dataUrl.split(',')
-  const mime = /data:([^;]+)/.exec(meta)?.[1] || 'image/jpeg'
-  const binary = atob(payload)
-  const bytes = new Uint8Array(binary.length)
-  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i)
-  return new Blob([bytes], { type: mime })
-}
-
-function appendPhoto(data, answers) {
-  if (answers.photoFile) {
-    const name = answers.photoFile.name || 'makanan.jpg'
-    data.append('foto', answers.photoFile, name)
-    return
-  }
-  if (!answers.imagePreview) return
-  if (answers.imagePreview.startsWith('data:')) {
-    data.append('foto', dataUrlToBlob(answers.imagePreview), 'makanan.jpg')
-    return
-  }
-  // URL foto lama (misalnya saat cek ulang)
-  data.append('foto', answers.imagePreview)
-}
-
-function cookedTimeLabel(choice) {
-  return COOKED_TIME_LABELS[choice] || ''
-}
-
-function cookedTimeDetail(answers, now) {
-  if (answers.cookedChoice === 'given') return ''
-  if (answers.cookedChoice === 'custom') {
-    return Number.isFinite(answers.cookedAt) ? toLocalInputValue(answers.cookedAt) : ''
-  }
-  return Number.isFinite(answers.cookedAt) ? formatAgo(answers.cookedAt, now) : ''
-}
-
-function buildFields(answers, now) {
-  const storage = answers.storageId ? getStorage(answers.storageId) : null
-  const preRoom = answers.preRoom ? getPreRoom(answers.preRoom) : null
-
-  return {
-    nama: answers.foodName.trim(),
-    suhu_tempat: storage?.label || '',
-    suhu_spesifik: preRoom?.label || '',
-    waktu: cookedTimeLabel(answers.cookedChoice),
-    waktu_spesifik: cookedTimeDetail(answers, now),
-    detail_tambahan: answers.notes.trim(),
-  }
-}
-
-export function buildAnalyzePayload({ answers, now = Date.now() }) {
-  const fields = buildFields(answers, now)
-  const hasPhoto = Boolean(answers.photoFile || answers.imagePreview)
-
-  // Tanpa file binary, kirim JSON supaya `foto` tetap ada sebagai null/base64.
-  if (!hasPhoto) {
-    return {
-      body: JSON.stringify({ foto: null, ...fields }),
-      headers: { 'Content-Type': 'application/json' },
-    }
-  }
-
-  if (answers.imagePreview && !answers.photoFile && !answers.imagePreview.startsWith('data:')) {
-    // URL foto lama (misalnya saat cek ulang)
-    return {
-      body: JSON.stringify({ foto: answers.imagePreview, ...fields }),
-      headers: { 'Content-Type': 'application/json' },
-    }
-  }
-
-  const data = new FormData()
-  appendPhoto(data, answers)
-  for (const [key, value] of Object.entries(fields)) data.append(key, value)
-
-  return { body: data, headers: {} }
-}
-
-export async function analyzeFood({ body: requestBody, headers = {} }) {
-  const response = await fetch(`${API_BASE}${ANALYZE_PATH}`, {
-    method: 'POST',
-    body: requestBody,
-    headers: { Accept: 'application/json', ...headers },
-  })
-
-  const text = await response.text()
-  let parsed
+function bacaTokenTersimpan() {
   try {
-    parsed = text ? JSON.parse(text) : null
+    return sessionStorage.getItem(KUNCI_TOKEN)
   } catch {
-    parsed = text
+    return null
+  }
+}
+
+let token = bacaTokenTersimpan()
+let saatTidakLogin = null
+
+export class ApiError extends Error {
+  constructor(pesan, httpStatus, kode, data) {
+    super(pesan)
+    this.httpStatus = httpStatus
+    this.kode = kode || 'galat'
+    this.data = data || {}
+  }
+}
+
+export function simpanToken(nilai) {
+  token = nilai
+  try {
+    if (nilai) {
+      sessionStorage.setItem(KUNCI_TOKEN, nilai)
+    } else {
+      sessionStorage.removeItem(KUNCI_TOKEN)
+      sessionStorage.removeItem(KUNCI_USER)
+    }
+    return true
+  } catch {
+    return false
+  }
+}
+
+export function simpanUser(user) {
+  try {
+    if (user) {
+      sessionStorage.setItem(KUNCI_USER, JSON.stringify(user))
+    } else {
+      sessionStorage.removeItem(KUNCI_USER)
+    }
+  } catch {
+    return
+  }
+}
+
+export function bacaUserTersimpan() {
+  if (!token) return null
+  try {
+    const teks = sessionStorage.getItem(KUNCI_USER)
+    if (!teks) return null
+    return JSON.parse(teks)
+  } catch {
+    return null
+  }
+}
+
+export function punyaToken() {
+  return Boolean(token)
+}
+
+export function aturSaatTidakLogin(fungsi) {
+  saatTidakLogin = fungsi
+}
+
+async function kirim(path, { method = 'GET', json, formData } = {}) {
+  const headers = { Accept: 'application/json' }
+  if (token) headers.Authorization = `Bearer ${token}`
+
+  let body
+  if (formData) body = formData
+  if (json !== undefined) {
+    headers['Content-Type'] = 'application/json'
+    body = JSON.stringify(json)
+  }
+
+  let response
+  try {
+    response = await fetch(`${API_URL}${path}`, { method, headers, body })
+  } catch {
+    throw new ApiError('Tidak bisa terhubung ke server. Periksa koneksi internetmu lalu coba lagi.', 0, 'koneksi_gagal')
+  }
+
+  const teks = await response.text()
+  let isi
+  try {
+    isi = teks ? JSON.parse(teks) : null
+  } catch {
+    isi = null
+  }
+
+  if (response.status === 401 && token) {
+    simpanToken(null)
+    if (saatTidakLogin) saatTidakLogin()
   }
 
   if (!response.ok) {
-    const message =
-      parsed?.message ||
-      parsed?.detail ||
-      parsed?.error ||
-      `Analisa gagal (${response.status}). Coba lagi sebentar.`
-    throw new Error(typeof message === 'string' ? message : 'Analisa gagal. Coba lagi sebentar.')
+    const pesan = isi && isi.pesan ? isi.pesan : `Permintaan gagal (${response.status}). Coba lagi sebentar.`
+    throw new ApiError(pesan, response.status, isi && isi.status, isi && isi.data)
   }
 
-  return parsed
+  return isi || { status: 'berhasil', pesan: '', data: {} }
 }
 
-const STATUS_ALIASES = {
-  ok: 'ok',
-  fresh: 'ok',
-  aman: 'ok',
-  layak: 'ok',
-  caution: 'caution',
-  warning: 'caution',
-  warn: 'caution',
-  'hati-hati': 'caution',
-  danger: 'danger',
-  spoiled: 'danger',
-  busuk: 'danger',
-  bahaya: 'danger',
-  info: 'info',
-  unknown: 'info',
-}
-
-function normalizeStatus(value) {
-  if (!value) return null
-  return STATUS_ALIASES[String(value).toLowerCase()] || null
-}
-
-function unwrapAnalysis(analysis) {
-  if (!analysis || typeof analysis !== 'object') return {}
-  return analysis.data || analysis.result || analysis.analysis || analysis
-}
-
-export function getAnalysisView(analysis, fallbackName = '') {
-  const root = unwrapAnalysis(analysis)
-  const status = normalizeStatus(
-    root.status || root.condition || root.status_label || root.label
-  )
-  const headline =
-    root.headline ||
-    root.title ||
-    root.kesimpulan ||
-    root.prediction ||
-    root.prediction_label ||
-    root.kondisi ||
-    root.label ||
-    'Hasil analisa awal'
-  const summary =
-    root.summary ||
-    root.message ||
-    root.description ||
-    root.analisa ||
-    root.explanation ||
-    root.reasoning ||
-    root.recommendation ||
-    (typeof analysis === 'string' ? analysis : '')
-  const foodName =
-    root.nama_makanan ||
-    root.food_name ||
-    root.nama ||
-    root.food ||
-    root.detected_food ||
-    fallbackName
-
-  return { status, headline, summary, foodName }
+export const api = {
+  register: (data) => kirim('/register', { method: 'POST', json: data }),
+  login: (data) => kirim('/login', { method: 'POST', json: data }),
+  lupaPassword: (email) => kirim('/lupa-password', { method: 'POST', json: { email } }),
+  resetPassword: (data) => kirim('/reset-password', { method: 'POST', json: data }),
+  logout: () => kirim('/logout', { method: 'POST' }),
+  saya: () => kirim('/user'),
+  opsi: () => kirim('/opsi'),
+  sesiAktif: () => kirim('/sesi'),
+  buatSesi: (formData) => kirim('/sesi', { method: 'POST', formData }),
+  sesi: (id) => kirim(`/sesi/${id}`),
+  analisa: (id) => kirim(`/sesi/${id}/analisa`, { method: 'POST' }),
+  koreksiIdentitas: (id, namaMakanan) =>
+    kirim(`/sesi/${id}/koreksi-identitas`, { method: 'POST', json: { nama_makanan: namaMakanan } }),
+  konfirmasi: (id, komponen) => kirim(`/sesi/${id}/konfirmasi`, { method: 'POST', json: { komponen } }),
+  jawaban: (id, jawaban) => kirim(`/sesi/${id}/jawaban`, { method: 'POST', json: { jawaban } }),
+  hapusSesi: (id, hapusHasil) =>
+    kirim(`/sesi/${id}?hapus_hasil=${hapusHasil ? 'true' : 'false'}`, { method: 'DELETE' }),
+  daftarHasil: () => kirim('/hasil'),
+  hasil: (id) => kirim(`/hasil/${id}`),
+  aturPengingat: (id, waktu) => kirim(`/hasil/${id}/pengingat`, { method: 'PATCH', json: { ingatkan_pada: waktu } }),
+  hapusHasil: (id) => kirim(`/hasil/${id}`, { method: 'DELETE' }),
 }

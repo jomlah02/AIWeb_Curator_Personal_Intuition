@@ -14,7 +14,6 @@ return new class extends Migration
             $table->foreignUuid('chat_sesi_id')->constrained('chat_sesi')->cascadeOnDelete();
             $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
 
-            // Kode baku dari opsi_atribut (divalidasi di kode)
             $table->string('nama', 50);
             $table->string('kondisi', 50);
             $table->string('teknik', 50);

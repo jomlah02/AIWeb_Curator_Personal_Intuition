@@ -10,16 +10,14 @@ return new class extends Migration
     {
         Schema::create('stage1_input', function (Blueprint $table) {
             $table->id();
-            $table->foreignUuid('chat_sesi_id')->unique()->constrained('chat_sesi')->cascadeOnDelete(); // satu input per sesi
+            $table->foreignUuid('chat_sesi_id')->unique()->constrained('chat_sesi')->cascadeOnDelete();
             $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
 
-            // Wajib (dipakai hitungan manual)
             $table->string('jalur_foto');
             $table->unsignedInteger('waktu_menit');
             $table->enum('tempat_simpan', ['terbuka', 'tertutup']);
-            $table->enum('suhu', ['freezer', 'dingin', 'ruang', 'panas']); // "hangat" di form disimpan sebagai ruang
+            $table->enum('suhu', ['freezer', 'dingin', 'ruang', 'panas']);
 
-            // Opsional (hanya konteks untuk AI)
             $table->date('tanggal_spesifik')->nullable();
             $table->text('tempat_detail')->nullable();
             $table->decimal('suhu_angka', 5, 1)->nullable();

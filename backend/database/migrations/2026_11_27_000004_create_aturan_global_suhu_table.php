@@ -6,10 +6,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * batas_menit kosong untuk freezer dan panas (hanya teks edukasi).
-     * Untuk ruang dan dingin, diisi nilai konservatif sebagai cadangan.
-     */
     public function up(): void
     {
         Schema::create('aturan_global_suhu', function (Blueprint $table) {

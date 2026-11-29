@@ -1,120 +1,186 @@
 import { useState } from 'react'
-import { Box, Button, Flex, Heading, HStack, Input, Switch, Text, VStack, useColorMode } from '@chakra-ui/react'
+import { Box, Button, Collapse, Flex, Heading, Switch, Text, VStack, useColorMode } from '@chakra-ui/react'
 import Label from '../components/ui/Label'
+import LabelRows from '../components/ui/LabelRows'
+import { REFERENSI, TIM } from '../constants/tentang'
 
-function SettingRow({ id, title, description, isChecked, onChange, first }) {
+function JudulBagian({ label, judul }) {
   return (
-    <Flex
-      as="label"
-      htmlFor={id}
-      align="center"
-      justify="space-between"
-      gap={4}
-      py={4}
-      cursor="pointer"
-      borderTop={first ? 'none' : '1px dashed'}
-      borderColor="border.soft"
-    >
-      <Box>
-        <Text fontWeight={600}>{title}</Text>
-        <Text fontSize="sm" color="fg.muted" mt={0.5}>
-          {description}
-        </Text>
-      </Box>
-      <Switch id={id} isChecked={isChecked} onChange={onChange} />
-    </Flex>
+    <Box borderBottom="2px solid" borderColor="fg" pb={2} mb={5}>
+      <Text textStyle="mono" color="fg.muted">
+        {label}
+      </Text>
+      <Heading as="h2" fontSize={{ base: '26px', sm: '30px' }} lineHeight="1.1" mt={1}>
+        {judul}
+      </Heading>
+    </Box>
   )
 }
 
-function ProfilePage({ profile, updateProfile, kulkas }) {
-  const { colorMode, toggleColorMode } = useColorMode()
-  const [confirmReset, setConfirmReset] = useState(false)
+function AnggotaTim({ anggota }) {
+  const [buka, setBuka] = useState(false)
 
   return (
-    <VStack align="stretch" spacing={9}>
-      <Heading as="h1" fontSize={{ base: '34px', sm: '42px' }} lineHeight="1.05">
-        Profil
-      </Heading>
-
-      <Box>
-        <Text as="label" htmlFor="display-name" textStyle="mono" color="fg.muted">
-          Nama panggilan
+    <Box borderTop="1px dashed" borderColor="border.soft" py={3}>
+      <Flex
+        as="button"
+        type="button"
+        w="100%"
+        textAlign="left"
+        justify="space-between"
+        align="start"
+        gap={3}
+        onClick={() => setBuka(!buka)}
+        aria-expanded={buka}
+      >
+        <Box>
+          <Text fontWeight={700}>{anggota.nama}</Text>
+          <Text fontFamily="mono" fontSize="11px" color="fg.muted" mt={0.5}>
+            {anggota.peran} · {anggota.jabatan}
+          </Text>
+        </Box>
+        <Text textStyle="mono" fontSize="11px" color="fg.muted" flexShrink={0} pt={1}>
+          {buka ? '− Tutup' : '+ Detail'}
         </Text>
-        <Input
-          id="display-name"
-          size="lg"
-          mt={2}
-          value={profile.displayName}
-          onChange={(e) => updateProfile('displayName', e.target.value)}
-          onBlur={(e) => !e.target.value.trim() && updateProfile('displayName', 'Pengguna CuPI')}
-        />
+      </Flex>
+      <Collapse in={buka} animateOpacity>
+        <VStack as="ul" align="stretch" spacing={1} mt={3} pl={5} fontSize="sm" color="fg.muted">
+          {anggota.tugas.map((tugas) => (
+            <Text as="li" key={tugas}>
+              {tugas}
+            </Text>
+          ))}
+        </VStack>
+      </Collapse>
+    </Box>
+  )
+}
+
+function ProfilePage({ user, jumlahHasil, onKeluar }) {
+  const { colorMode, toggleColorMode } = useColorMode()
+  const [keluar, setKeluar] = useState(false)
+
+  const handleKeluar = async () => {
+    setKeluar(true)
+    await onKeluar()
+  }
+
+  return (
+    <VStack align="stretch" spacing={14}>
+      <Box as="section">
+        <JudulBagian label="Data pribadi & pengaturan" judul="Akun saya" />
+
+        <VStack align="stretch" spacing={7} p={{ base: 4, sm: 5 }} bg="bg.surface" border="1.5px solid" borderColor="border" borderRadius="label">
+          <Box>
+            <Text textStyle="mono" color="fg.muted" mb={3}>
+              Data akun
+            </Text>
+            <LabelRows
+              rows={[
+                ['Nama', user.name],
+                ['Email', user.email],
+              ]}
+            />
+          </Box>
+
+          <Box>
+            <Text textStyle="mono" color="fg.muted" mb={1}>
+              Pengaturan
+            </Text>
+            <Flex as="label" htmlFor="dark-mode" align="center" justify="space-between" gap={4} py={3} cursor="pointer">
+              <Box>
+                <Text fontWeight={600}>Mode gelap</Text>
+                <Text fontSize="sm" color="fg.muted" mt={0.5}>
+                  Lebih nyaman dipakai malam hari.
+                </Text>
+              </Box>
+              <Switch id="dark-mode" isChecked={colorMode === 'dark'} onChange={toggleColorMode} />
+            </Flex>
+          </Box>
+
+          <Box>
+            <Text textStyle="mono" color="fg.muted" mb={2}>
+              Data tersimpan
+            </Text>
+            <Text color="fg.muted">
+              {jumlahHasil} hasil tersimpan di akunmu. Foto hanya dikirim ke sistem untuk dianalisis, disimpan
+              privat di server, dan ikut terhapus saat sesinya dihapus.
+            </Text>
+          </Box>
+
+          <Box pt={5} borderTop="1.5px dashed" borderColor="border.soft">
+            <Button variant="danger" size="md" w={{ base: '100%', sm: 'auto' }} onClick={handleKeluar} isLoading={keluar}>
+              Logout dari akun
+            </Button>
+            <Text fontSize="xs" color="fg.subtle" mt={2}>
+              Kamu akan keluar dari CuPI di perangkat ini. Data dan hasil tetap tersimpan di akunmu.
+            </Text>
+          </Box>
+        </VStack>
       </Box>
 
-      <Box>
-        <Text textStyle="mono" color="fg.muted" mb={1}>
-          Pengaturan
-        </Text>
-        <SettingRow
-          first
-          id="dark-mode"
-          title="Mode gelap"
-          description="Lebih nyaman dipakai malam hari."
-          isChecked={colorMode === 'dark'}
-          onChange={toggleColorMode}
-        />
-        <SettingRow
-          id="strict-room"
-          title="Batas suhu ruang ketat"
-          description="Pakai batas 2 jam untuk makanan di meja. Disarankan tetap nyala."
-          isChecked={profile.strictRoomTempAlert}
-          onChange={() => updateProfile('strictRoomTempAlert', !profile.strictRoomTempAlert)}
-        />
-        <SettingRow
-          id="waste-tips"
-          title="Tips biar tidak terbuang"
-          description="Catatan kecil di hasil cek."
-          isChecked={profile.showWasteGuidance}
-          onChange={() => updateProfile('showWasteGuidance', !profile.showWasteGuidance)}
-        />
-      </Box>
+      <Box as="section">
+        <JudulBagian label="Produk, tim & sumber data" judul="Tentang CuPI" />
 
-      <Box>
-        <Text textStyle="mono" color="fg.muted" mb={2}>
-          Data
-        </Text>
-        <Text color="fg.muted">
-          {kulkas.items.length} makanan tersimpan, hanya di browser ini. Tidak dikirim ke mana pun.
-        </Text>
-        {confirmReset ? (
-          <HStack mt={4} spacing={3}>
-            <Button variant="danger" size="sm" onClick={() => { kulkas.clearAll(); setConfirmReset(false) }}>
-              Ya, hapus semua
-            </Button>
-            <Button variant="ghost" size="sm" onClick={() => setConfirmReset(false)}>
-              Batal
-            </Button>
-          </HStack>
-        ) : (
-          kulkas.items.length > 0 && (
-            <Button size="sm" mt={4} onClick={() => setConfirmReset(true)}>
-              Hapus semua data
-            </Button>
-          )
-        )}
-      </Box>
+        <Label tape tapeAt="20%" tilt={0.6}>
+          <Text textStyle="mono" color="brand" mb={2}>
+            Produk orisinal · Karya tim
+          </Text>
+          <Text fontFamily="heading" fontSize="xl" fontWeight={600} lineHeight="1.35">
+            CuPI (Curator Personal Intuition) lahir dari ide Yehezkiel Gunawan dan dikembangkan bersama tim
+            dari nol.
+          </Text>
+          <Text mt={3} color="fg.muted">
+            Bukan template dan bukan tiruan aplikasi lain. Alur pengecekan, aturan masa simpan, dan tampilannya
+            kami rancang sendiri dengan satu tujuan: membantu kamu memutuskan nasib makanan sisa dengan lebih
+            tepat, sehingga makanan yang masih layak tidak terbuang sia-sia (SDGs 12.3).
+          </Text>
+          <Text mt={3} color="fg.muted">
+            Cara kerjanya: AI mengenali makanan dari foto atau namanya, sistem mencocokkan cara simpannya dengan
+            aturan masa simpan dan batas patogen dari sumber resmi, lalu inderamu sendiri ikut menilai lewat
+            pertanyaan yang disesuaikan.
+          </Text>
+          <Text fontSize="sm" color="fg.muted" mt={4}>
+            Ini estimasi, bukan vonis keamanan dan bukan pengganti uji laboratorium.
+          </Text>
+        </Label>
 
-      <Label tape tapeAt="20%" tilt={0.6}>
-        <Text textStyle="mono" color="fg.muted" mb={2}>
-          Tentang CuPI
-        </Text>
-        <Text fontFamily="heading" fontSize="lg" lineHeight="1.5">
-          CuPI menilai makanan dari kapan dimasak dan di mana disimpan, ditambah bau dan tampilannya.
-          Batas waktunya mengikuti &ldquo;aturan 2 jam&rdquo; dari pedoman keamanan pangan WHO dan USDA.
-        </Text>
-        <Text fontSize="sm" color="fg.muted" mt={3}>
-          Ini panduan, bukan hasil lab. Kalau masih ragu, jangan dimakan.
-        </Text>
-      </Label>
+        <Box mt={9}>
+          <Text textStyle="mono" color="fg.muted" mb={2}>
+            Tim di balik CuPI
+          </Text>
+          <Text fontSize="sm" color="fg.muted" mb={2}>
+            Ketuk nama untuk melihat perannya di proyek ini.
+          </Text>
+          <Box borderBottom="1px dashed" borderColor="border.soft">
+            {TIM.map((anggota) => (
+              <AnggotaTim key={anggota.id} anggota={anggota} />
+            ))}
+          </Box>
+        </Box>
+
+        <Box mt={9}>
+          <Text textStyle="mono" color="fg.muted" mb={3}>
+            Sumber data aturan
+          </Text>
+          <VStack as="ul" align="stretch" spacing={2} pl={5} fontSize="sm">
+            {REFERENSI.map((sumber) => (
+              <Text as="li" key={sumber.lembaga}>
+                <Text as="span" fontWeight={600}>
+                  {sumber.lembaga}
+                </Text>
+                <Text as="span" color="fg.muted">
+                  : {sumber.isi}
+                </Text>
+              </Text>
+            ))}
+          </VStack>
+          <Text fontSize="xs" color="fg.subtle" mt={3}>
+            Referensi masih berstatus draf dan belum direview ahli. Bahan yang belum punya sumber jelas tidak
+            diberi angka masa simpan.
+          </Text>
+        </Box>
+      </Box>
     </VStack>
   )
 }

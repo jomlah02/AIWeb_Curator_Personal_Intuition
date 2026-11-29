@@ -6,11 +6,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Semua kolom wajib terisi. Satu kombinasi = satu baris = satu klaim berumber.
-     * nama, kondisi, dan teknik divalidasi terhadap opsi_atribut di kode
-     * (tidak bisa foreign key karena kuncinya gabungan jenis + kode).
-     */
     public function up(): void
     {
         Schema::create('aturan_komponen', function (Blueprint $table) {

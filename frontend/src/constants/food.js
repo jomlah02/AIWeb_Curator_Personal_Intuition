@@ -1,95 +1,81 @@
-// batas dalam jam, ngikutin aturan 2 jam (WHO / USDA)
-export const FOOD_CATEGORIES = [
-  {
-    id: 'cooked',
-    label: 'Makanan matang',
-    hint: 'Nasi, lauk, sup, tumisan',
-    roomLimitHours: 2,
-    roomMaxHours: 4,
-    fridgeLimitHours: 72,
-    freezerLimitHours: 24 * 90,
-  },
-  {
-    id: 'dairy_chilled',
-    label: 'Bersantan & olahan susu',
-    hint: 'Opor, gulai, susu, puding',
-    roomLimitHours: 2,
-    roomMaxHours: 3,
-    fridgeLimitHours: 48,
-    freezerLimitHours: 24 * 60,
-  },
-  {
-    id: 'produce_cut',
-    label: 'Buah & sayur potong',
-    hint: 'Buah kupas, salad, lalapan',
-    roomLimitHours: 2,
-    roomMaxHours: 4,
-    fridgeLimitHours: 48,
-    freezerLimitHours: 24 * 90,
-  },
-  {
-    id: 'bakery_dry',
-    label: 'Roti, kue & makanan kering',
-    hint: 'Roti, kue tanpa krim basah',
-    roomLimitHours: 24,
-    roomMaxHours: 48,
-    fridgeLimitHours: 120,
-    freezerLimitHours: 24 * 90,
-  },
-]
-
 export const QUICK_FOODS = [
-  { label: 'Nasi', categoryId: 'cooked' },
-  { label: 'Ayam goreng', categoryId: 'cooked' },
-  { label: 'Sayur sop', categoryId: 'cooked' },
-  { label: 'Opor / gulai', categoryId: 'dairy_chilled' },
-  { label: 'Rendang', categoryId: 'dairy_chilled' },
-  { label: 'Susu', categoryId: 'dairy_chilled' },
-  { label: 'Buah potong', categoryId: 'produce_cut' },
-  { label: 'Salad', categoryId: 'produce_cut' },
-  { label: 'Roti', categoryId: 'bakery_dry' },
-  { label: 'Kue', categoryId: 'bakery_dry' },
+  'Nasi',
+  'Ayam goreng',
+  'Sayur sop',
+  'Opor / gulai',
+  'Rendang',
+  'Telur rebus',
+  'Buah potong',
+  'Roti',
+  'Kue basah',
 ]
 
-const CATEGORY_KEYWORDS = {
-  dairy_chilled: ['santan', 'opor', 'gulai', 'kari', 'kare', 'rendang', 'lodeh', 'susu', 'puding', 'keju', 'yogurt', 'es krim'],
-  produce_cut: ['buah', 'salad', 'lalap', 'semangka', 'melon', 'pepaya', 'nanas', 'mangga', 'rujak', 'gado'],
-  bakery_dry: ['roti', 'kue', 'biskuit', 'donat', 'bolu', 'cake', 'kerupuk', 'keripik'],
-}
-
-export function guessCategory(name) {
-  const lower = name.toLowerCase()
-  for (const [categoryId, words] of Object.entries(CATEGORY_KEYWORDS)) {
-    if (words.some((word) => lower.includes(word))) return categoryId
-  }
-  return 'cooked'
-}
-
-export const STORAGE_OPTIONS = [
-  { id: 'fridge', label: 'Kulkas', desc: 'Rak dingin, ≤ 4°C' },
-  { id: 'freezer', label: 'Freezer', desc: 'Beku, ≤ -18°C' },
-  { id: 'room_covered', label: 'Suhu ruang tertutup', desc: 'Di meja, ada tutupnya' },
-  { id: 'room_open', label: 'Suhu ruang terbuka', desc: 'Di meja, tanpa tutup' },
+export const SUHU_OPTIONS = [
+  { id: 'freezer', label: 'Freezer', desc: 'Beku, -18°C atau lebih dingin' },
+  { id: 'dingin', label: 'Kulkas', desc: 'Rak dingin, 4°C atau lebih dingin' },
+  { id: 'ruang', label: 'Suhu ruang', desc: 'Di meja atau lemari, tanpa pendingin' },
+  { id: 'panas', label: 'Dijaga panas', desc: 'Di penghangat, 60°C atau lebih' },
 ]
 
-export const isColdStorage = (storageId) =>
-  storageId === 'fridge' || storageId === 'freezer'
+export const TEMPAT_OPTIONS = [
+  { id: 'tertutup', label: 'Tertutup', desc: 'Ada tutup atau dibungkus' },
+  { id: 'terbuka', label: 'Terbuka', desc: 'Tanpa tutup atau bungkus' },
+]
 
 export const PRE_ROOM_OPTIONS = [
-  { id: 'under2', label: 'Kurang dari 2 jam', hours: 1 },
-  { id: '2to4', label: '2–4 jam', hours: 3 },
-  { id: 'over4', label: 'Lebih dari 4 jam', hours: 5 },
+  { id: 'under2', label: 'Kurang dari 2 jam' },
+  { id: '2to4', label: '2–4 jam' },
+  { id: 'over4', label: 'Lebih dari 4 jam' },
+  { id: 'unknown', label: 'Tidak tahu' },
 ]
 
-export const SENSORY_CHECKS = [
-  { id: 'odorChange', label: 'Bau asam, tengik, atau menyengat' },
-  { id: 'textureChange', label: 'Berlendir, berbusa, atau berair' },
-  { id: 'colorMoldChange', label: 'Berjamur atau warnanya aneh' },
-  { id: 'packagingSwollen', label: 'Wadah menggembung' },
-]
+export const INDERA_LABELS = {
+  penglihatan: 'Penglihatan',
+  penciuman: 'Penciuman',
+  tekstur: 'Tekstur',
+}
 
-export const getCategory = (id) =>
-  FOOD_CATEGORIES.find((c) => c.id === id) || FOOD_CATEGORIES[0]
-export const getStorage = (id) =>
-  STORAGE_OPTIONS.find((s) => s.id === id) || STORAGE_OPTIONS[STORAGE_OPTIONS.length - 1]
-export const getPreRoom = (id) => PRE_ROOM_OPTIONS.find((p) => p.id === id) || null
+export const HASIL_CEK_LABELS = {
+  lolos: 'Masih dalam masa simpan',
+  melewati_batas: 'Melewati masa simpan',
+  tanpa_aturan: 'Masa simpan belum ada di referensi',
+}
+
+export const CEK_PATOGEN_LABELS = {
+  lolos: 'Masih dalam batas patogen',
+  melewati_batas: 'Batas patogen terlewati',
+  tanpa_batas: 'Tidak ada batas patogen',
+}
+
+export const PRE_ROOM_DEFAULT = 'unknown'
+
+export function isColdStorage(suhu) {
+  return suhu === 'dingin' || suhu === 'freezer'
+}
+
+function cariId(daftar, id) {
+  for (const item of daftar) {
+    if (item.id === id) return item
+  }
+  return null
+}
+
+export function getSuhu(id) {
+  return cariId(SUHU_OPTIONS, id)
+}
+
+export function getTempat(id) {
+  return cariId(TEMPAT_OPTIONS, id)
+}
+
+export function getPreRoom(id) {
+  return cariId(PRE_ROOM_OPTIONS, id)
+}
+
+export function labelOpsi(opsi, jenis, kode) {
+  if (!opsi || !opsi[jenis]) return kode
+  for (const item of opsi[jenis]) {
+    if (item.kode === kode) return item.label
+  }
+  return kode
+}

@@ -6,10 +6,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Disimpan per user. Saat sesi dihapus, chat_sesi_id menjadi NULL
-     * dan hasil tetap ada (kecuali pengguna menghapusnya sendiri).
-     */
     public function up(): void
     {
         Schema::create('hasil_akhir', function (Blueprint $table) {

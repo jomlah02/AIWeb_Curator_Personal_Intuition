@@ -6,10 +6,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Daftar nilai sah satu-satunya untuk nama, kondisi, teknik, dan suhu.
-     * Dipakai untuk prompt, validasi JSON dari AI, dan pengisian aturan.
-     */
     public function up(): void
     {
         Schema::create('opsi_atribut', function (Blueprint $table) {
