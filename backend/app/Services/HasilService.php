@@ -224,6 +224,7 @@ class HasilService
         $data['sesi_id'] = $hasil->chat_sesi_id;
         $data['dinilai_pada'] = $hasil->dinilai_pada->toIso8601String();
         $data['ingatkan_pada'] = $this->tanggalAtauNull($hasil);
+        $data['batas_simpan_pada'] = $this->batasSimpanPada($hasil);
 
         return $data;
     }
@@ -249,7 +250,40 @@ class HasilService
             'input' => $json['input'],
             'dinilai_pada' => $hasil->dinilai_pada->toIso8601String(),
             'ingatkan_pada' => $this->tanggalAtauNull($hasil),
+            'batas_simpan_pada' => $this->batasSimpanPada($hasil),
         ];
+    }
+
+    private function batasSimpanPada(HasilAkhir $hasil): ?string
+    {
+        $json = $hasil->json_hasil;
+
+        if ($json['estimasi']['kode'] === 'tidak_layak_dimakan') {
+            return null;
+        }
+
+        $sisa = $json['estimasi_sisa_umur']['menit'];
+        if ($sisa !== null && $sisa > 0) {
+            return $hasil->dinilai_pada->copy()->addMinutes($sisa)->toIso8601String();
+        }
+
+        $terdekat = null;
+        foreach ($json['komponen'] as $komponen) {
+            if ($komponen['batas_menit'] === null) {
+                continue;
+            }
+            if ($terdekat === null || $komponen['batas_menit'] < $terdekat) {
+                $terdekat = $komponen['batas_menit'];
+            }
+        }
+
+        if ($terdekat === null) {
+            return null;
+        }
+
+        $waktuMasak = $hasil->dinilai_pada->copy()->subMinutes($json['input']['waktu_menit']);
+
+        return $waktuMasak->addMinutes($terdekat)->toIso8601String();
     }
 
     private function tanggalAtauNull(HasilAkhir $hasil): ?string

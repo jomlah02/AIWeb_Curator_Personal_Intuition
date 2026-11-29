@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Box, Button, Collapse, Flex, HStack, Input, Text, VStack } from '@chakra-ui/react'
 import { getEstimasi } from '../../constants/status'
 import { api } from '../../lib/api'
-import { batasWaktu } from '../../lib/hasil'
+import { alasanTanpaBatas, batasWaktu } from '../../lib/hasil'
 import { formatAgo, formatMoment, formatTimeLeft, toLocalInputValue } from '../../lib/time'
 import { RingkasanHasil } from '../check/CheckResult'
 import Label from '../ui/Label'
@@ -144,14 +144,18 @@ function KulkasItemCard({ item, opsi, now, tilt = 0, tapeAt = '50%', onAturPengi
           porsi {item.porsi_orang} orang · dicek {formatAgo(new Date(item.dinilai_pada).getTime(), now)}
         </Text>
 
-        {batas && (
+        {batas !== null ? (
           <Text fontFamily="mono" fontSize="13px" mt={3} color={batas <= now ? 'status.danger' : 'fg'}>
             <Text as="span" fontWeight={600} textTransform="uppercase">
               {formatTimeLeft(batas, now)}
             </Text>
             <Text as="span" color="fg.muted">
-              {' '}— batas simpan {formatMoment(batas, now)}
+              {' '}— {batas <= now ? 'masa simpan habis' : 'basi sekitar'} {formatMoment(batas, now)}
             </Text>
+          </Text>
+        ) : (
+          <Text fontFamily="mono" fontSize="11px" mt={3} color="fg.subtle">
+            {alasanTanpaBatas(item)}
           </Text>
         )}
 
@@ -199,7 +203,7 @@ function KulkasItemCard({ item, opsi, now, tilt = 0, tapeAt = '50%', onAturPengi
                 <Text fontWeight={600}>{detail.estimasi.label}</Text>
                 <Text fontSize="sm" color="fg.muted" mt={1}>{detail.ringkasan_ai}</Text>
               </Box>
-              <RingkasanHasil hasil={detail} opsi={opsi} />
+              <RingkasanHasil hasil={detail} opsi={opsi} now={now} />
               <Text fontSize="xs" color="fg.subtle">{detail.disclaimer}</Text>
             </>
           )}

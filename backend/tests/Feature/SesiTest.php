@@ -369,7 +369,8 @@ class SesiTest extends TestCase
             ->assertJsonPath('data.risiko_patogen.komponen.0.batas_menit', 120)
             ->assertJsonPath('data.saran_donasi', false)
             ->assertJsonPath('data.estimasi_sisa_umur.menit', null)
-            ->assertJsonPath('data.ingatkan_pada', null);
+            ->assertJsonPath('data.ingatkan_pada', null)
+            ->assertJsonPath('data.batas_simpan_pada', null);
 
         $this->assertNotEmpty($respon->json('data.risiko_patogen.teks'));
         $this->assertNotEmpty($respon->json('data.ide_olah_ulang'));
@@ -409,6 +410,12 @@ class SesiTest extends TestCase
             ->assertJsonPath('data.risiko_patogen.terlewati', false)
             ->assertJsonPath('data.estimasi_sisa_umur.menit', 2320)
             ->assertJsonPath('data.saran_donasi', false);
+
+        $this->assertNotNull(HasilAkhir::first());
+        $daftar = $this->denganToken($token)->getJson('/api/hasil')->assertOk()->json('data.hasil.0');
+        $selisih = now()->diffInMinutes(\Illuminate\Support\Carbon::parse($daftar['batas_simpan_pada']));
+        $this->assertGreaterThanOrEqual(2319, $selisih);
+        $this->assertLessThanOrEqual(2321, $selisih);
     }
 
     public function test_tempat_tidak_lazim_menjadi_tidak_layak_dan_dapat_saran_pemanfaatan(): void

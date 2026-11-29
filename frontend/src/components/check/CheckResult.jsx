@@ -1,18 +1,33 @@
 import { Box, Button, Flex, Heading, Link, Stack, Text, VStack } from '@chakra-ui/react'
 import { CEK_PATOGEN_LABELS, HASIL_CEK_LABELS, INDERA_LABELS, getSuhu, getTempat, labelOpsi } from '../../constants/food'
 import { getEstimasi } from '../../constants/status'
-import { formatMenit, formatMoment } from '../../lib/time'
+import { batasKomponen, batasWaktu } from '../../lib/hasil'
+import { formatMenit, formatMoment, formatTimeLeft } from '../../lib/time'
 import Disclaimer from '../ui/Disclaimer'
 import Label from '../ui/Label'
 import LabelRows from '../ui/LabelRows'
 import Stamp from '../ui/Stamp'
 import { ActionList, Bagian, DetailLipat, WasteTip } from './ResultDetails'
 
-function teksSisa(sisa) {
-  if (!sisa) return '—'
-  if (sisa.menit === null) return sisa.teks
-  if (sisa.menit === 0) return 'sudah lewat batas'
-  return `sekitar ${formatMenit(sisa.menit)}`
+function teksSisa(hasil, now) {
+  const batas = batasWaktu(hasil)
+  if (batas === null) {
+    if (hasil.estimasi_sisa_umur) return hasil.estimasi_sisa_umur.teks
+    return '—'
+  }
+  return `${formatTimeLeft(batas, now).toLowerCase()} (${formatMoment(batas, now)})`
+}
+
+function SisaKomponen({ hasil, menit, now, awalan }) {
+  const batas = batasKomponen(hasil, menit)
+  if (batas === null) return null
+  const lewat = batas <= now
+  return (
+    <Text as="span" color={lewat ? 'status.caution' : 'fg'} fontWeight={600}>
+      {' · '}
+      {awalan} {formatTimeLeft(batas, now).toLowerCase()}
+    </Text>
+  )
 }
 
 function barisLabel(hasil, now) {
@@ -21,7 +36,7 @@ function barisLabel(hasil, now) {
   const baris = [
     ['Simpan', `${suhu ? suhu.label : hasil.input.suhu}, ${tempat ? tempat.label.toLowerCase() : ''}`],
     ['Lama', formatMenit(hasil.input.waktu_menit)],
-    ['Sisa', teksSisa(hasil.estimasi_sisa_umur)],
+    ['Sisa', teksSisa(hasil, now)],
     ['Dicek', formatMoment(new Date(hasil.dinilai_pada).getTime(), now)],
   ]
   if (hasil.ingatkan_pada) {
@@ -61,7 +76,7 @@ function KartuPatogen({ hasil, opsi }) {
   )
 }
 
-export function RingkasanHasil({ hasil, opsi }) {
+export function RingkasanHasil({ hasil, opsi, now }) {
   return (
     <>
       <Bagian judul="Komponen">
@@ -77,11 +92,13 @@ export function RingkasanHasil({ hasil, opsi }) {
               <Text fontSize="sm" color="fg.muted">
                 {labelOpsi(opsi, 'kondisi', item.kondisi)} · {labelOpsi(opsi, 'teknik', item.teknik)}
                 {item.batas_menit !== null && ` · masa simpan ${formatMenit(item.batas_menit)}`}
+                <SisaKomponen hasil={hasil} menit={item.batas_menit} now={now} awalan="basi:" />
               </Text>
               {item.cek_patogen && (
                 <Text fontFamily="mono" fontSize="11px" color={item.cek_patogen === 'melewati_batas' ? 'status.caution' : 'fg.subtle'}>
                   {CEK_PATOGEN_LABELS[item.cek_patogen]}
                   {item.batas_patogen_menit !== null && ` · ${formatMenit(item.batas_patogen_menit)}`}
+                  <SisaKomponen hasil={hasil} menit={item.batas_patogen_menit} now={now} awalan="patogen:" />
                 </Text>
               )}
             </Box>
@@ -138,7 +155,7 @@ function CheckResult({ hasil, opsi, now, onNewCheck, onOpenKulkas }) {
 
       <KartuPatogen hasil={hasil} opsi={opsi} />
 
-      <RingkasanHasil hasil={hasil} opsi={opsi} />
+      <RingkasanHasil hasil={hasil} opsi={opsi} now={now} />
 
       {hasil.saran_pemanfaatan && hasil.saran_pemanfaatan.length > 0 && (
         <WasteTip judul="Manfaatkan selain dimakan">
