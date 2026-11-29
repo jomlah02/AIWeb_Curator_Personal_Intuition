@@ -25,6 +25,8 @@ return [
 
     'foto_disk' => env('FOTO_DISK', 'local'),
 
+    'hari_simpan_foto' => 7,
+
     'frontend_url' => env('FRONTEND_URL', 'http://localhost:5173'),
 
     'disclaimer' => 'Ini estimasi, bukan vonis keamanan dan bukan pengganti uji laboratorium.',
