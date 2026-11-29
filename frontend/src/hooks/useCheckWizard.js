@@ -18,7 +18,6 @@ const EMPTY_ANSWERS = {
   notes: '',
   tempatDetail: '',
   suhuAngka: '',
-  setuju: false,
 }
 
 export function isStepAnswered(step, answers) {
@@ -43,7 +42,7 @@ function buatFormData(answers, now, panasTerjaga) {
   const data = new FormData()
   if (answers.photoFile) {
     data.append('foto', answers.photoFile, answers.photoFile.name || 'makanan.jpg')
-    data.append('setuju_kirim_foto_ke_ai', answers.setuju ? '1' : '0')
+    data.append('setuju_kirim_foto_ke_ai', '1')
   }
   if (answers.foodName.trim()) data.append('nama_makanan', answers.foodName.trim())
   data.append('waktu_menit', String(menitSejak(answers.cookedAt, now)))

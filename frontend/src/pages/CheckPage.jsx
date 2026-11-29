@@ -177,6 +177,7 @@ function CheckPage({ wizard, onNewCheck, onNavigate }) {
             sibuk={wizard.sibuk}
             onKoreksi={wizard.koreksi}
             onKonfirmasi={wizard.konfirmasi}
+            onHentikan={wizard.batalkanSesi}
           />
         )}
 

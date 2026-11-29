@@ -38,7 +38,7 @@ export const INDERA_LABELS = {
 export const HASIL_CEK_LABELS = {
   lolos: 'Masih dalam masa simpan',
   melewati_batas: 'Melewati masa simpan',
-  tanpa_aturan: 'Belum ada data masa simpan',
+  tanpa_aturan: 'Masa simpan belum ada di referensi',
 }
 
 export const CEK_PATOGEN_LABELS = {

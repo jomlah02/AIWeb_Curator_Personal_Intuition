@@ -68,7 +68,7 @@ function ProfilePage({ user, jumlahHasil, onKeluar }) {
   return (
     <VStack align="stretch" spacing={14}>
       <Box as="section">
-        <JudulBagian label="Bagian 1" judul="Akun saya" />
+        <JudulBagian label="Data pribadi & pengaturan" judul="Akun saya" />
 
         <VStack align="stretch" spacing={7} p={{ base: 4, sm: 5 }} bg="bg.surface" border="1.5px solid" borderColor="border" borderRadius="label">
           <Box>
@@ -120,7 +120,7 @@ function ProfilePage({ user, jumlahHasil, onKeluar }) {
       </Box>
 
       <Box as="section">
-        <JudulBagian label="Bagian 2" judul="Tentang CuPI" />
+        <JudulBagian label="Produk, tim & sumber data" judul="Tentang CuPI" />
 
         <Label tape tapeAt="20%" tilt={0.6}>
           <Text textStyle="mono" color="brand" mb={2}>

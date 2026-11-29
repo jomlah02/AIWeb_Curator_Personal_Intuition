@@ -12,13 +12,11 @@ import {
   Text,
   Textarea,
 } from '@chakra-ui/react'
-import OptionCard from '../ui/OptionCard'
 import StepHeader from './StepHeader'
 
 function StepExtras({ answers, update, submit, sibuk, tanyaPanas, jawabPanas, batalTanyaPanas }) {
   const kirim = () => submit(null)
   const adaFoto = Boolean(answers.photoFile)
-  const belumSetuju = adaFoto && !answers.setuju
 
   return (
     <Box>
@@ -64,13 +62,14 @@ function StepExtras({ answers, update, submit, sibuk, tanyaPanas, jawabPanas, ba
       />
 
       {adaFoto && (
-        <Box mt={6}>
-          <OptionCard
-            title="Saya setuju foto dikirim ke sistem untuk dianalisis"
-            description="Foto disimpan privat di server CuPI dan dihapus saat sesi dihapus."
-            selected={answers.setuju}
-            onClick={() => update({ setuju: !answers.setuju })}
-          />
+        <Box mt={6} p={4} bg="bg.muted" borderRadius="label">
+          <Text textStyle="mono" fontSize="11px" color="fg.muted" mb={1}>
+            Tentang fotomu
+          </Text>
+          <Text fontSize="sm" color="fg.muted">
+            Foto akan dikirim ke sistem untuk dianalisis AI. Foto disimpan privat di server CuPI, tidak bisa dibuka
+            orang lain, dan ikut terhapus saat sesinya dihapus.
+          </Text>
         </Box>
       )}
 
@@ -81,16 +80,10 @@ function StepExtras({ answers, update, submit, sibuk, tanyaPanas, jawabPanas, ba
         mt={7}
         onClick={kirim}
         isLoading={sibuk}
-        isDisabled={belumSetuju}
         loadingText="Menganalisis…"
       >
         Kirim dan analisis →
       </Button>
-      {belumSetuju && (
-        <Text fontSize="sm" color="fg.muted" mt={2}>
-          Centang persetujuan di atas untuk melanjutkan.
-        </Text>
-      )}
 
       <Modal isOpen={tanyaPanas} onClose={batalTanyaPanas} isCentered closeOnOverlayClick={false}>
         <ModalOverlay />
