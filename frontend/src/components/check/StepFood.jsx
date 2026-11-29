@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Box, Button, Flex, Input, Text } from '@chakra-ui/react'
+import { Box, Button, Flex, Input, InputGroup, InputRightElement, Text } from '@chakra-ui/react'
 import { QUICK_FOODS } from '../../constants/food'
 import Chip from '../ui/Chip'
 import PhotoUpload from './PhotoUpload'
@@ -7,6 +7,19 @@ import StepHeader from './StepHeader'
 
 function StepFood({ answers, update, next }) {
   const [error, setError] = useState('')
+
+  const isiNama = (nama) => {
+    update({ foodName: nama })
+    setError('')
+  }
+
+  const pilihCepat = (food) => {
+    if (answers.foodName === food) {
+      isiNama('')
+      return
+    }
+    isiNama(food)
+  }
 
   const handleContinue = () => {
     const adaFoto = Boolean(answers.photoFile)
@@ -39,35 +52,42 @@ function StepFood({ answers, update, next }) {
         Nama makanan
       </Text>
 
-      <Input
-        size="lg"
-        h="56px"
-        fontSize="lg"
-        value={answers.foodName}
-        onChange={(e) => {
-          update({ foodName: e.target.value })
-          setError('')
-        }}
-        onKeyDown={(e) => e.key === 'Enter' && handleContinue()}
-        placeholder="opor ayam, nasi, buah potong…"
-        aria-label="Nama makanan"
-        maxLength={100}
-      />
+      <InputGroup size="lg">
+        <Input
+          h="56px"
+          fontSize="lg"
+          pr="56px"
+          value={answers.foodName}
+          onChange={(e) => isiNama(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && handleContinue()}
+          placeholder="opor ayam, nasi, buah potong…"
+          aria-label="Nama makanan"
+          maxLength={100}
+        />
+        {answers.foodName && (
+          <InputRightElement h="56px" w="56px">
+            <Button size="sm" variant="ghost" onClick={() => isiNama('')} aria-label="Hapus nama makanan">
+              ✕
+            </Button>
+          </InputRightElement>
+        )}
+      </InputGroup>
 
       <Flex wrap="wrap" gap={2} mt={4}>
         {QUICK_FOODS.map((food) => (
           <Chip
             key={food}
             selected={answers.foodName === food}
-            onClick={() => {
-              update({ foodName: food })
-              setError('')
-            }}
+            onClick={() => pilihCepat(food)}
           >
             {food}
           </Chip>
         ))}
       </Flex>
+
+      <Text fontSize="xs" color="fg.subtle" mt={2}>
+        Ketuk pilihan yang sama sekali lagi, atau tombol ✕, untuk menghapus nama makanan.
+      </Text>
 
       {error && (
         <Text fontSize="sm" color="status.danger" mt={4}>
