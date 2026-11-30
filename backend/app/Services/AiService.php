@@ -148,6 +148,7 @@ class AiService
     {
         $dataPengguna = [
             'nama_makanan_dari_pengguna' => $input->nama_makanan,
+            'riwayat_simpan' => $this->teksRiwayat($input),
             'lama_disimpan_menit' => $input->waktu_menit,
             'tempat_simpan' => $input->tempat_simpan,
             'suhu_simpan' => $input->suhu,
@@ -173,19 +174,28 @@ class AiService
             '   Contoh: foto hanya berisi ayam bakar, jadi komponennya satu saja: nama=ayam, kondisi=berminyak, teknik=bakar. Foto nasi campur berisi nasi, ayam goreng, dan telur rebus, jadi komponennya tiga: (nasi, basah, kukus), (ayam, berminyak, goreng), (telur, basah, rebus). Nastar adalah (kue, kering, panggang). Bumbu tabur atau hiasan kecil tidak dihitung sebagai komponen.',
             '   jenis_makanan dan komponen[].nama hanya boleh memakai kode ini: '.$this->daftarKode($opsi['nama']).'. Bahan yang belum dimasak memakai teknik tanpa_teknik. Jika tidak ada kode yang cocok, pakai lainnya.',
             '3b. komponen hanya berisi bahan yang benar-benar terlihat di foto, atau yang memang bagian dari makanan yang disebut pengguna. Jangan menambahkan nasi, ayam, atau bahan lain yang tidak terlihat dan tidak disebut. Paling banyak '.config('cupi.maks_komponen').' komponen.',
-            '4. komponen[].kondisi hanya boleh memakai kode ini: '.$this->daftarKode($opsi['kondisi']).'. Kondisi menggambarkan kadar air. Pakai kering hanya untuk bahan yang benar-benar rendah air, misalnya roti, kerupuk, kue kering, meses, selai cokelat atau selai buah kemasan, dan madu. Makanan lembap atau berkuah tidak boleh diberi kondisi kering. Pakai utuh hanya untuk buah atau sayur mentah yang masih utuh, belum dipotong, dikupas, atau dimasak. Buah atau sayur yang sudah dipotong memakai basah. Tauge tidak pernah utuh.',
+            '4. komponen[].kondisi hanya boleh memakai kode ini: '.$this->daftarKode($opsi['kondisi']).'. Kondisi menggambarkan kadar air. Pakai kering hanya untuk bahan yang benar-benar rendah air, misalnya roti, kerupuk, kue kering, meses, selai cokelat atau selai buah kemasan, dan madu. Makanan lembap atau berkuah tidak boleh diberi kondisi kering. Daging, ayam, ikan, dan telur, baik mentah, matang, maupun beku di freezer, tidak pernah kering. Pakai utuh hanya untuk buah atau sayur mentah yang masih utuh, belum dipotong, dikupas, atau dimasak. Buah atau sayur yang sudah dipotong memakai basah. Tauge tidak pernah utuh.',
             '5. komponen[].teknik hanya boleh memakai kode ini: '.$this->daftarKode($opsi['teknik']),
             '6. porsi_orang adalah perkiraan jumlah orang yang bisa makan dari porsi di foto, minimal 1.',
             '7. kondisi_visual menjelaskan singkat apa yang terlihat. tanda_pembusukan_visual=true jika terlihat lendir, perubahan warna yang tidak wajar, atau jamur. jamur_terlihat=true jika ada jamur.',
             '8. ketidaksesuaian_data berisi perbedaan antara foto dan data dari pengguna. Kosongkan jika tidak ada.',
-            '9. pertanyaan adalah pertanyaan ADAPTIF tentang penglihatan, penciuman, atau tekstur, paling banyak 9 untuk semua komponen. Tujuannya melengkapi informasi yang BELUM diketahui dari data pengguna (lama simpan, suhu, tempat, wadah, riwayat sebelum masuk kulkas) dan dari penampakan foto. Aturannya:',
-            '   - Jangan menanyakan hal yang sudah jelas dari data pengguna atau sudah terlihat jelas di foto.',
-            '   - Utamakan tanda pembusukan yang paling mungkin muncul pada komponen itu dengan riwayat penyimpanan tersebut. Contoh: kuah santan yang lama di suhu ruang perlu dicek bau asam dan kuah berbuih; daging di kulkas perlu dicek lendir di permukaan.',
-            '   - Jika tidak ada foto, atau bagian makanan tidak terlihat jelas di foto, tambahkan pertanyaan penglihatan untuk bagian itu.',
-            '   - Jumlah pertanyaan: jika hanya 1 komponen, buat 3 pertanyaan (penglihatan, penciuman, dan tekstur masing-masing satu). Jika 2 sampai 4 komponen, buat 2 pertanyaan untuk setiap komponen dengan indera yang berbeda. Jika 5 komponen atau lebih, buat 1 pertanyaan untuk setiap komponen. Contoh: 1 komponen = 3 pertanyaan, 3 komponen = 6 pertanyaan, 4 komponen = 8 pertanyaan, 6 komponen = 6 pertanyaan. Hitung ulang jumlahnya sebelum menjawab.',
-            '   - Jangan semua pertanyaan memakai penciuman. Pakai penglihatan untuk lendir, jamur, atau perubahan warna, dan tekstur untuk lengket, berlendir, lembek, atau keras saat disentuh dengan sendok atau jari yang bersih.',
+            '9. pertanyaan adalah pertanyaan ADAPTIF tentang penglihatan, penciuman, atau tekstur, paling banyak 9 untuk semua komponen. ADAPTIF artinya setiap pertanyaan dibuat KHUSUS untuk bahan komponen itu DAN riwayat_simpan-nya, bukan pertanyaan umum yang cocok untuk makanan apa saja. Aturannya:',
+            '   - Baca riwayat_simpan dulu: berapa lama, suhu apa, wadah terbuka atau tertutup, dan apa yang terjadi sebelumnya (detail_tambahan). Lalu pikirkan tanda basi yang PALING MUNGKIN muncul pada bahan itu dengan riwayat tersebut, dan tanyakan tanda itu.',
+            '   - Panduan tanda basi menurut riwayat:',
+            '     suhu ruang beberapa jam: bau asam atau basi, lendir, berair. Kuah atau santan: bau asam, kuah berbuih atau pecah. Nasi: bau asam, berair, lengket berlendir.',
+            '     kulkas (dingin) beberapa hari: lendir licin di permukaan daging, ayam, atau ikan, bau amis atau asam, jamur pada roti, kue, atau buah, sayur layu dan berair.',
+            '     freezer: kristal es tebal, bagian kering keputihan atau keabuan (freezer burn), bau tengik pada lemak, tanda pernah mencair lalu beku lagi (cairan beku di kemasan, bentuk menggumpal).',
+            '     panas (rice cooker atau penghangat) berjam-jam: nasi menguning, pinggiran kering dan keras, bau apek atau asam, kuah mengental dan berkerak.',
+            '     wadah terbuka: permukaan mengering atau mengeras, ada semut, lalat, atau serangga, ada kotoran atau debu.',
+            '     kelembaban terlalu lembab: jamur berbulu atau bintik, kerupuk atau kue jadi melempem. Terlalu kering: permukaan mengeras dan pecah.',
+            '     sebelum masuk kulkas atau freezer sempat lama di suhu ruang: cek tanda basi suhu ruang juga, misalnya bau asam dan lendir.',
+            '   - instruksi_cek adalah kalimat perintah lengkap yang diawali kata kerja, misalnya Amati, Perhatikan, Cium, Sentuh, Tekan, atau Aduk. Bukan frasa pendek seperti "permukaan daging".',
+            '   - instruksi_cek menyebut nama bahannya (misalnya "permukaan ayam", "kuah santan"), bukan "makanan". Opsi menyebut tanda yang dicek secara spesifik, misalnya "Tidak ada lendir", "Sedikit licin", "Berlendir dan lengket".',
+            '   - alasan WAJIB menyebut bagian riwayat_simpan yang membuat pertanyaan itu perlu, misalnya "Ayam 3 hari di kulkas setelah 3 jam di suhu ruang, jadi lendir di permukaan perlu dicek."',
+            '   - Jangan menanyakan hal yang sudah jelas dari data pengguna atau sudah terlihat jelas di foto. Jika tidak ada foto, atau bagian makanan tidak terlihat jelas di foto, tambahkan pertanyaan penglihatan untuk bagian itu.',
+            '   - Jumlah pertanyaan: jika hanya 1 komponen, buat 3 pertanyaan. Jika 2 sampai 4 komponen, buat 2 pertanyaan untuk setiap komponen. Jika 5 komponen atau lebih, buat 1 pertanyaan untuk setiap komponen. Contoh: 1 komponen = 3 pertanyaan, 3 komponen = 6 pertanyaan, 4 komponen = 8 pertanyaan, 6 komponen = 6 pertanyaan. Hitung ulang jumlahnya sebelum menjawab.',
+            '   - Pilih indera yang paling cocok untuk tanda yang dicek. Pertanyaan untuk satu komponen harus memeriksa tanda yang BERBEDA dan memakai minimal 2 indera berbeda. Jangan semua pertanyaan memakai penciuman.',
             '   - SETIAP komponen wajib punya minimal 1 pertanyaan, dan minimal 2 pertanyaan jika komponennya 2 sampai 4. komponen_ke adalah indeks komponen mulai dari 0.',
-            '   - alasan berisi satu kalimat tentang informasi apa yang dilengkapi oleh pertanyaan itu.',
             '10. Jangan pernah meminta pengguna mencicipi, menjilat, atau memakan makanan.',
             '11. Jika jamur terlihat, jangan membuat pertanyaan penciuman.',
             '12. Untuk penciuman, minta pengguna mencium dari jarak sekitar satu jengkal, bukan menempelkan hidung.',
@@ -261,6 +271,54 @@ class AiService
         return implode("\n", $baris);
     }
 
+    private function teksRiwayat(Stage1Input $input): string
+    {
+        $namaSuhu = [
+            'ruang' => 'di suhu ruang',
+            'dingin' => 'di kulkas',
+            'freezer' => 'di freezer',
+            'panas' => 'tetap panas (misalnya rice cooker atau penghangat)',
+        ];
+        $suhu = $input->suhu;
+        if (isset($namaSuhu[$input->suhu])) {
+            $suhu = $namaSuhu[$input->suhu];
+        }
+
+        $teks = 'Disimpan '.$this->teksLama((int) $input->waktu_menit).' '.$suhu.', wadah '.$input->tempat_simpan.'.';
+
+        if (! empty($input->tempat_detail)) {
+            $teks = $teks.' Tempat: '.$input->tempat_detail.'.';
+        }
+        if (! empty($input->kelembaban_simpan)) {
+            $teks = $teks.' Kelembaban: '.str_replace('_', ' ', $input->kelembaban_simpan).'.';
+        }
+        if (! empty($input->detail_tambahan)) {
+            $teks = $teks.' '.$input->detail_tambahan;
+        }
+
+        return $teks;
+    }
+
+    private function teksLama(int $menit): string
+    {
+        $hari = intdiv($menit, 1440);
+        $jam = intdiv($menit % 1440, 60);
+        $sisaMenit = $menit % 60;
+        $bagian = [];
+
+        if ($hari > 0) {
+            $bagian[] = $hari.' hari';
+        }
+        if ($jam > 0) {
+            $bagian[] = $jam.' jam';
+        }
+        if ($sisaMenit > 0 || count($bagian) === 0) {
+            $bagian[] = $sisaMenit.' menit';
+        }
+
+        return implode(' ', $bagian);
+    }
+
     private function daftarKode(array $opsi): string
     {
         $bagian = [];
@@ -324,7 +382,7 @@ class AiService
                             'alasan' => ['type' => 'STRING'],
                             'opsi' => ['type' => 'ARRAY', 'items' => $opsiPertanyaan],
                         ],
-                        'required' => ['nomor', 'komponen_ke', 'indera', 'instruksi_cek', 'bahaya_diukur', 'opsi'],
+                        'required' => ['nomor', 'komponen_ke', 'indera', 'instruksi_cek', 'bahaya_diukur', 'alasan', 'opsi'],
                     ],
                 ],
             ],
