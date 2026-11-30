@@ -16,7 +16,7 @@ class ValidasiAiService
 
     public const TEKS_TIDAK_YAKIN = 'Tidak yakin / tidak bisa dicek';
 
-    private const KATA_MENCICIPI = ['cicip', 'icip', 'rasakan', 'rasanya', 'jilat', 'telan', 'kunyah', 'gigit', 'makan sedikit', 'coba makan'];
+    private const KATA_MENCICIPI = ['cicip', 'icip', 'jilat', 'telan', 'kunyah', 'gigit', 'lidah', 'makan sedikit', 'coba makan'];
 
     public function validasiPertama(?array $data, array $opsi): ?array
     {
@@ -380,7 +380,7 @@ class ValidasiAiService
             }
         }
 
-        return false;
+        return preg_match('/(^|\s)(rasakan|rasanya)\b/u', $kecil) === 1;
     }
 
     private function teks(array $data, string $kunci): string

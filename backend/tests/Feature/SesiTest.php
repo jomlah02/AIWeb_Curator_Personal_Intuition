@@ -202,7 +202,7 @@ class SesiTest extends TestCase
 
         $analisa = Stage2Analisa::first();
         $this->assertSame('ai-palsu', $analisa->nama_model);
-        $this->assertSame('v4', $analisa->versi_prompt);
+        $this->assertSame('v5', $analisa->versi_prompt);
 
         $this->denganToken($token)->postJson('/api/sesi/'.$sesiId.'/analisa')->assertStatus(409);
     }

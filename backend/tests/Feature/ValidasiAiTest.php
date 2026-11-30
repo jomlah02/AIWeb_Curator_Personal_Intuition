@@ -64,6 +64,19 @@ class ValidasiAiTest extends TestCase
         }
     }
 
+    public function test_merasakan_tekstur_dengan_jari_tidak_dibuang(): void
+    {
+        $data = $this->dataPertama();
+        $data['pertanyaan'][0]['instruksi_cek'] = 'Sentuh permukaan ayam dengan jari bersih untuk merasakan teksturnya.';
+        $data['pertanyaan'][1]['instruksi_cek'] = 'Rasakan sedikit kuahnya.';
+        $data['pertanyaan'][2]['instruksi_cek'] = 'Bagaimana rasanya di lidah?';
+
+        $hasil = app(ValidasiAiService::class)->validasiPertama($data, app(AiService::class)->daftarOpsi());
+
+        $this->assertCount(4, $hasil['pertanyaan']);
+        $this->assertStringContainsString('merasakan teksturnya', $hasil['pertanyaan'][0]['instruksi_cek']);
+    }
+
     public function test_pertanyaan_penciuman_dibuang_jika_jamur_terlihat(): void
     {
         $data = $this->dataPertama();

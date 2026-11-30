@@ -23,7 +23,7 @@ return [
 
     'batas_ruang_lingkungan_panas_menit' => 60,
 
-    'versi_prompt' => 'v4',
+    'versi_prompt' => 'v5',
 
     'foto_disk' => env('FOTO_DISK', 'local'),
 
