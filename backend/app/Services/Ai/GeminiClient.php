@@ -10,17 +10,34 @@ class GeminiClient
 {
     public $sibuk = false;
 
+    public $modelDipakai = '';
+
     public function kirim(string $slot, string $prompt, ?array $gambar, array $skema): ?array
     {
-        $this->sibuk = false;
         $apiKey = config('ai.'.$slot.'.api_key');
         $model = config('ai.'.$slot.'.model');
+        $cadangan = config('ai.'.$slot.'.model_cadangan');
 
         if (empty($apiKey) || empty($model)) {
             Log::error('Konfigurasi Gemini belum lengkap.', ['slot' => $slot]);
 
             return null;
         }
+
+        $hasil = $this->kirimKeModel($slot, $model, $apiKey, $prompt, $gambar, $skema);
+
+        if ($hasil === null && $this->sibuk && ! empty($cadangan)) {
+            Log::info('Model utama sibuk, pindah ke model cadangan.', ['slot' => $slot, 'cadangan' => $cadangan]);
+            $hasil = $this->kirimKeModel($slot, $cadangan, $apiKey, $prompt, $gambar, $skema);
+        }
+
+        return $hasil;
+    }
+
+    private function kirimKeModel(string $slot, string $model, string $apiKey, string $prompt, ?array $gambar, array $skema): ?array
+    {
+        $this->sibuk = false;
+        $this->modelDipakai = $model;
 
         $bagian = [['text' => $prompt]];
 
@@ -39,6 +56,7 @@ class GeminiClient
             'responseMimeType' => 'application/json',
             'responseSchema' => $skema,
             'temperature' => 0.2,
+            'maxOutputTokens' => config('ai.maks_token'),
         ];
 
         if (! empty(config('ai.level_berpikir')) && str_starts_with($model, 'gemini')) {
@@ -56,7 +74,7 @@ class GeminiClient
                 ]);
         } catch (Exception $e) {
             $this->sibuk = true;
-            Log::warning('Gemini tidak bisa dihubungi.', ['slot' => $slot, 'galat' => $e->getMessage()]);
+            Log::warning('Gemini tidak bisa dihubungi.', ['slot' => $slot, 'model' => $model, 'galat' => $e->getMessage()]);
 
             return null;
         }
@@ -65,7 +83,7 @@ class GeminiClient
             if (in_array($respon->status(), [429, 500, 503, 504])) {
                 $this->sibuk = true;
             }
-            Log::warning('Gemini mengembalikan galat.', ['slot' => $slot, 'status' => $respon->status()]);
+            Log::warning('Gemini mengembalikan galat.', ['slot' => $slot, 'model' => $model, 'status' => $respon->status()]);
 
             return null;
         }
@@ -81,7 +99,7 @@ class GeminiClient
         $data = json_decode($teks, true);
 
         if (! is_array($data)) {
-            Log::warning('Jawaban Gemini bukan JSON yang valid.', ['slot' => $slot]);
+            Log::warning('Jawaban Gemini bukan JSON yang valid.', ['slot' => $slot, 'model' => $model]);
 
             return null;
         }

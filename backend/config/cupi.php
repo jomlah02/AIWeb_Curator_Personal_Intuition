@@ -13,6 +13,8 @@ return [
 
     'maks_komponen' => 9,
 
+    'maks_panjang_kalimat' => 600,
+
     'maks_ukuran_foto_kb' => 5120,
 
     'menit_panas_perlu_konfirmasi' => 120,

@@ -1,4 +1,5 @@
 import { Box, Button, Flex, HStack, Heading, Text, VStack } from '@chakra-ui/react'
+import { useEffect } from 'react'
 import AnswerSummary from '../components/check/AnswerSummary'
 import CheckResult from '../components/check/CheckResult'
 import StepExtras from '../components/check/StepExtras'
@@ -75,6 +76,12 @@ function MenungguAnalisa({ wizard }) {
 function CheckPage({ wizard, onNewCheck, onNavigate }) {
   const now = useNow()
 
+  useEffect(() => {
+    if (!wizard.galat && !wizard.aiGagal) return
+    const kotak = document.getElementById('kotak-galat')
+    if (kotak) kotak.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [wizard.galat, wizard.aiGagal])
+
   if (wizard.phase === 'memuat') {
     return <Text color="fg.muted">Memuat sesi…</Text>
   }
@@ -142,14 +149,17 @@ function CheckPage({ wizard, onNewCheck, onNavigate }) {
 
       {wizard.info && <Pesan warna="fg.muted">{wizard.info}</Pesan>}
 
-      {wizard.aiGagal && (
-        <KotakAiGagal
-          aiGagal={wizard.aiGagal}
-          sibuk={wizard.sibuk}
-          onCobaLagi={wizard.phase === 'analisa' ? wizard.mulaiAnalisa : null}
-          onBatal={wizard.sesiId ? wizard.batalkanSesi : null}
-        />
-      )}
+      <Box id="kotak-galat" scrollMarginTop="80px">
+        {wizard.galat && <Pesan warna="status.danger">{wizard.galat}</Pesan>}
+        {wizard.aiGagal && (
+          <KotakAiGagal
+            aiGagal={wizard.aiGagal}
+            sibuk={wizard.sibuk}
+            onCobaLagi={wizard.phase === 'analisa' ? wizard.mulaiAnalisa : null}
+            onBatal={wizard.sesiId ? wizard.batalkanSesi : null}
+          />
+        )}
+      </Box>
 
       <Box key={`${wizard.phase}-${wizard.step}`} animation="stepIn 0.26s ease-out both">
         {wizard.isForm && (
@@ -191,8 +201,6 @@ function CheckPage({ wizard, onNewCheck, onNavigate }) {
           />
         )}
       </Box>
-
-      {wizard.galat && <Pesan warna="status.danger">{wizard.galat}</Pesan>}
 
       <Disclaimer />
     </VStack>

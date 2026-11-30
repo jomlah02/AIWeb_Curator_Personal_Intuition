@@ -133,4 +133,26 @@ class ValidasiAiTest extends TestCase
         $hasil = app(ValidasiAiService::class)->validasiPertama($data, app(AiService::class)->daftarOpsi());
         $this->assertFalse($hasil['tempat_lazim']);
     }
+
+    public function test_teks_ai_yang_ngelantur_ditolak(): void
+    {
+        $data = (new AiPalsu)->analisaKedua([
+            'boleh_olah_ulang' => true,
+            'boleh_pemanfaatan' => false,
+            'estimasi_backend' => 'perlu_waspada',
+            'sumber_ids' => [1],
+        ]);
+        $data['ringkasan'] = 'Kopi masih terlihat baik,* [instructional-error: '.str_repeat('error: ', 50);
+
+        $this->assertNull(app(ValidasiAiService::class)->validasiKedua($data, [1]));
+
+        $data['ringkasan'] = 'Kopi masih terlihat baik.';
+        $data['risiko_umum'] = ['Risiko bakteri tetap ada.', 'tidak tidak tidak tidak tidak tidak'];
+        $data['perbandingan_ai_curator'] = 'Foto sesuai jawaban.</div>';
+
+        $hasil = app(ValidasiAiService::class)->validasiKedua($data, [1]);
+
+        $this->assertSame(['Risiko bakteri tetap ada.'], $hasil['risiko_umum']);
+        $this->assertSame('Foto sesuai jawaban.', $hasil['perbandingan_ai_curator']);
+    }
 }

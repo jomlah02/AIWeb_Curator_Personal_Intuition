@@ -103,6 +103,10 @@ class ValidasiAiService
             return null;
         }
 
+        if (isset($data['ringkasan']) && is_string($data['ringkasan']) && $this->teksRusak($data['ringkasan'])) {
+            return null;
+        }
+
         $ringkasan = $this->teks($data, 'ringkasan');
         if ($ringkasan === '') {
             return null;
@@ -167,17 +171,37 @@ class ValidasiAiService
 
     public function bersihkanTeks(string $teks): string
     {
-        $kalimat = preg_split('/(?<=[.!?])\s+/u', trim($teks));
+        $kalimat = preg_split('/(?<=[.!?])\s+/u', trim(strip_tags($teks)));
         $sisa = [];
 
         foreach ($kalimat as $satu) {
             if ($this->mengandungIstilahTerlarang($satu)) {
                 continue;
             }
+            if ($this->teksRusak($satu)) {
+                continue;
+            }
             $sisa[] = $satu;
         }
 
         return trim(implode(' ', $sisa));
+    }
+
+    public function teksRusak(string $teks): bool
+    {
+        if (mb_strlen($teks) > config('cupi.maks_panjang_kalimat')) {
+            return true;
+        }
+
+        if (preg_match('/\berror\b/iu', $teks) === 1) {
+            return true;
+        }
+
+        if (preg_match('/<\/?[a-z][^>]*>/iu', $teks) === 1) {
+            return true;
+        }
+
+        return preg_match('/\b(\w+)\b(\W+\1\b){4,}/iu', $teks) === 1;
     }
 
     public function mengandungIstilahTerlarang(string $teks): bool

@@ -230,6 +230,32 @@ class SesiTest extends TestCase
         Http::assertSentCount(1);
     }
 
+    public function test_model_sibuk_pindah_ke_model_cadangan(): void
+    {
+        config([
+            'ai.mode' => 'real',
+            'ai.pertama.api_key' => 'kunci-uji',
+            'ai.pertama.model' => 'model-utama',
+            'ai.pertama.model_cadangan' => 'model-cadangan',
+        ]);
+        Http::fake([
+            '*model-utama*' => Http::response(['error' => ['message' => 'high demand']], 503),
+            '*model-cadangan*' => Http::response(['error' => ['message' => 'high demand']], 503),
+        ]);
+
+        [$user, $token] = $this->buatPengguna();
+        $sesiId = $this->buatSesi($token);
+
+        $this->denganToken($token)->postJson('/api/sesi/'.$sesiId.'/analisa')
+            ->assertOk()
+            ->assertJsonPath('status', 'tidak_bisa_dinilai');
+
+        Http::assertSentCount(2);
+        Http::assertSent(function ($request) {
+            return str_contains($request->url(), 'model-cadangan');
+        });
+    }
+
     public function test_ai_gagal_dua_kali_mengembalikan_tidak_bisa_dinilai(): void
     {
         $this->app->instance(AiPalsu::class, new class extends AiPalsu

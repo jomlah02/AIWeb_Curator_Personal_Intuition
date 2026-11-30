@@ -45,6 +45,10 @@ class AiService
             return 'ai-palsu';
         }
 
+        if ($this->gemini->modelDipakai !== '') {
+            return $this->gemini->modelDipakai;
+        }
+
         return (string) config('ai.'.$slot.'.model');
     }
 
@@ -137,7 +141,7 @@ class AiService
             return;
         }
 
-        set_time_limit((config('ai.timeout') * 2) + 30);
+        set_time_limit((config('ai.timeout') * 4) + 30);
     }
 
     private function promptPertama(Stage1Input $input, ?string $koreksi, array $opsi, ?array $komponenTetap): string
