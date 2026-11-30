@@ -41,7 +41,7 @@ class GeminiClient
             'temperature' => 0.2,
         ];
 
-        if (! empty(config('ai.level_berpikir'))) {
+        if (! empty(config('ai.level_berpikir')) && str_starts_with($model, 'gemini')) {
             $pengaturan['thinkingConfig'] = ['thinkingLevel' => config('ai.level_berpikir')];
         }
 
