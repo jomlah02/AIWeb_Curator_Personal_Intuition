@@ -124,16 +124,17 @@ function ProfilePage({ user, jumlahHasil, onKeluar }) {
 
         <Label tape tapeAt="20%" tilt={0.6}>
           <Text textStyle="mono" color="brand" mb={2}>
-            Produk orisinal · Karya tim
+            Konsep orisinal · Karya tim
           </Text>
           <Text fontFamily="heading" fontSize="xl" fontWeight={600} lineHeight="1.35">
-            CuPI (Curator Personal Intuition) lahir dari ide Yehezkiel Gunawan dan dikembangkan bersama tim
-            dari nol.
+            CuPI (Curator Personal Intuition) berawal dari ide Yehezkiel Gunawan, lalu dikembangkan bersama
+            tim.
           </Text>
           <Text mt={3} color="fg.muted">
-            Bukan template dan bukan tiruan aplikasi lain. Alur pengecekan, aturan masa simpan, dan tampilannya
-            kami rancang sendiri dengan satu tujuan: membantu kamu memutuskan nasib makanan sisa dengan lebih
-            tepat, sehingga makanan yang masih layak tidak terbuang sia-sia (SDGs 12.3).
+            Konsep, alur pengecekan, dan aturan masa simpannya kami susun sendiri dengan satu tujuan: membantu
+            kamu memutuskan nasib makanan sisa dengan lebih tepat, sehingga makanan yang masih layak tidak
+            terbuang sia-sia (SDGs 12.3). Untuk penyesuaian dan perawatan lanjutannya, kami juga memanfaatkan
+            berbagai alat bantu pengembangan.
           </Text>
           <Text mt={3} color="fg.muted">
             Cara kerjanya: AI mengenali makanan dari foto atau namanya, sistem mencocokkan cara simpannya dengan

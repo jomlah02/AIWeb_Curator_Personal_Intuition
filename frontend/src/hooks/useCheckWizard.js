@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getPreRoom, isColdStorage } from '../constants/food'
 import { ApiError, api } from '../lib/api'
-import { menitSejak } from '../lib/time'
+import { COOKED_TIME_LABELS, DURASI_OPTIONS, menitSejak } from '../lib/time'
 
 export const CHECK_STEPS = ['food', 'storage', 'time', 'extras']
 export const TAHAP = ['food', 'storage', 'time', 'extras', 'identitas', 'pertanyaan']
@@ -29,6 +29,14 @@ export function isStepAnswered(step, answers) {
 
 function susunDetail(answers) {
   const bagian = []
+  const durasi = DURASI_OPTIONS.find((option) => option.id === answers.cookedChoice)
+  let rentang = COOKED_TIME_LABELS[answers.cookedChoice]
+  if (durasi) rentang = durasi.label
+  if (rentang && answers.cookedChoice !== 'custom') {
+    bagian.push(
+      `Lama simpan hanya perkiraan rentang "${rentang.toLowerCase()}", bukan angka pasti. Angka lama disimpan memakai batas paling lama dari rentang itu.`,
+    )
+  }
   if (answers.notes.trim()) bagian.push(answers.notes.trim())
   if (isColdStorage(answers.suhu) && answers.preRoom) {
     const pre = getPreRoom(answers.preRoom)

@@ -38,7 +38,12 @@ function StepStorage({ answers, update, advance, next }) {
   }
 
   const pilihPreRoom = (nilai) => {
-    update({ preRoom: nilai })
+    setError('')
+    if (nilai === PRE_ROOM_DEFAULT) {
+      update({ preRoom: nilai })
+      return
+    }
+    advance({ preRoom: nilai })
   }
 
   const lanjut = () => {

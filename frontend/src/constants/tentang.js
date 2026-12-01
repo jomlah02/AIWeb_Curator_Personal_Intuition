@@ -6,8 +6,8 @@ export const TIM = [
     jabatan: 'Founder · Project Lead · Backend Engineer',
     tugas: [
       'Pencetus ide dan konsep awal CuPI',
-      'Memimpin tim dan mengoordinasikan seluruh pengerjaan',
-      'Merancang dan membangun backend: REST API, aturan masa simpan, dan integrasi AI',
+      'Memimpin tim dan mengoordinasikan pengerjaan',
+      'Merancang backend: REST API, aturan masa simpan, dan integrasi AI',
       'Mengarahkan pengalaman pengguna (UX) lewat referensi dan masukan desain',
     ],
   },
@@ -17,7 +17,7 @@ export const TIM = [
     peran: 'Anggota Tim',
     jabatan: 'Frontend Engineer · UI/UX & Visual Design',
     tugas: [
-      'Membangun antarmuka frontend',
+      'Mengerjakan antarmuka frontend',
       'Mengembangkan fitur-fitur aplikasi',
       'Menyempurnakan pengalaman pengguna (UX)',
       'Menentukan tema dan identitas visual website',
@@ -29,7 +29,7 @@ export const TIM = [
     peran: 'Anggota Tim',
     jabatan: 'Frontend Engineer · Adaptive Feature & API Integration',
     tugas: [
-      'Membangun antarmuka frontend',
+      'Mengerjakan antarmuka frontend',
       'Mengembangkan fitur pertanyaan adaptif',
       'Menghubungkan frontend dengan REST API backend',
     ],

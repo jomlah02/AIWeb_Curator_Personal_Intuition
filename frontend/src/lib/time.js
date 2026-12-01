@@ -85,6 +85,23 @@ export function getCookedTimeOptions(now) {
   return hasil
 }
 
+export const DURASI_OPTIONS = [
+  { id: 'dur_1j', label: '≤ 1 jam', jam: 1 },
+  { id: 'dur_3j', label: '1–3 jam', jam: 3 },
+  { id: 'dur_6j', label: '3–6 jam', jam: 6 },
+  { id: 'dur_12j', label: '6–12 jam', jam: 12 },
+  { id: 'dur_1h', label: '12–24 jam', jam: 24 },
+  { id: 'dur_3h', label: '1–3 hari', jam: 3 * 24 },
+  { id: 'dur_7h', label: '3–7 hari', jam: 7 * 24 },
+  { id: 'dur_2m', label: '1–2 minggu', jam: 14 * 24 },
+  { id: 'dur_4m', label: '2–4 minggu', jam: 28 * 24 },
+  { id: 'dur_1b', label: '≥ 1 bulan', jam: 30 * 24 },
+]
+
+export function isDurasiChoice(id) {
+  return typeof id === 'string' && id.startsWith('dur_')
+}
+
 export function menitSejak(ms, now) {
   return Math.max(1, Math.round((now - ms) / MINUTE))
 }

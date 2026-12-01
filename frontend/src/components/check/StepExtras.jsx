@@ -21,16 +21,19 @@ function StepExtras({ answers, update, submit, sibuk, tanyaPanas, jawabPanas, ba
   return (
     <Box>
       <StepHeader
-        title="Ada catatan tambahan?"
-        subtitle="Boleh dilewati. Catatan hanya dipakai sebagai konteks, tidak membuat hasil lebih longgar."
+        title="Ada catatan tambahan? (opsional)"
+        subtitle="Semua isian di sini opsional dan boleh dilewati. Catatan hanya dipakai sebagai konteks, tidak membuat hasil lebih longgar."
       />
 
+      <Text as="label" htmlFor="catatan" textStyle="mono" color="fg.muted" display="block" mb={2}>
+        Catatan (opsional)
+      </Text>
       <Textarea
+        id="catatan"
         rows={3}
         value={answers.notes}
         onChange={(e) => update({ notes: e.target.value })}
         placeholder="sisa makan siang kantor, wadah tutup biru…"
-        aria-label="Catatan tambahan"
         maxLength={800}
       />
 
