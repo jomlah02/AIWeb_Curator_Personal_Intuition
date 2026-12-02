@@ -23,6 +23,19 @@ return [
 
     'batas_ruang_lingkungan_panas_menit' => 60,
 
+    'pilihan_waktu' => [
+        'dur_1j' => ['menit' => 60, 'teks' => 'kurang dari 1 jam'],
+        'dur_3j' => ['menit' => 180, 'teks' => 'selama antara 1 hingga 3 jam'],
+        'dur_6j' => ['menit' => 360, 'teks' => 'selama antara 3 hingga 6 jam'],
+        'dur_12j' => ['menit' => 720, 'teks' => 'selama antara 6 hingga 12 jam'],
+        'dur_1h' => ['menit' => 1440, 'teks' => 'selama antara 12 hingga 24 jam'],
+        'dur_3h' => ['menit' => 4320, 'teks' => 'selama antara 1 hingga 3 hari'],
+        'dur_7h' => ['menit' => 10080, 'teks' => 'selama antara 3 hingga 7 hari'],
+        'dur_2m' => ['menit' => 20160, 'teks' => 'selama antara 1 hingga 2 minggu'],
+        'dur_4m' => ['menit' => 40320, 'teks' => 'selama antara 2 hingga 4 minggu'],
+        'dur_1b' => ['menit' => 43200, 'teks' => 'lebih dari 1 bulan'],
+    ],
+
     'versi_prompt' => 'v6',
 
     'foto_disk' => env('FOTO_DISK', 'local'),

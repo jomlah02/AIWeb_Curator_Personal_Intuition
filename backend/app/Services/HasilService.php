@@ -114,6 +114,7 @@ class HasilService
             'porsi_orang' => $analisa->porsi_orang,
             'penyimpanan' => [
                 'lama_disimpan_menit' => $input->waktu_menit,
+                'lama_disimpan_rentang' => $input->rentangWaktu(),
                 'tempat_simpan' => $input->tempat_simpan,
                 'suhu_simpan' => $input->suhu,
                 'tempat_detail' => $input->tempat_detail,

@@ -1,11 +1,15 @@
 import { Box, Flex, Text } from '@chakra-ui/react'
 import { getSuhu, getTempat } from '../../constants/food'
 import { CHECK_STEPS, isStepAnswered } from '../../hooks/useCheckWizard'
-import { formatAgo } from '../../lib/time'
+import { formatAgo, getDurasi } from '../../lib/time'
 
 function labelFor(step, answers, now) {
   if (step === 'food') return answers.foodName.trim() || 'foto makanan'
-  if (step === 'time') return `masak ${formatAgo(answers.cookedAt, now)}`
+  if (step === 'time') {
+    const durasi = getDurasi(answers.cookedChoice)
+    if (durasi) return `masak ${durasi.label} lalu`
+    return `masak ${formatAgo(answers.cookedAt, now)}`
+  }
   if (step === 'storage') {
     const suhu = getSuhu(answers.suhu)
     const tempat = getTempat(answers.tempatSimpan)

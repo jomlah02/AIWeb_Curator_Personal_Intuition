@@ -1,40 +1,25 @@
 import { useEffect, useRef, useState } from 'react'
 import { Box, Button, Collapse, Input, SimpleGrid, Text, VStack } from '@chakra-ui/react'
-import {
-  DURASI_OPTIONS,
-  formatAgo,
-  formatDuration,
-  getCookedTimeOptions,
-  HOUR,
-  isDurasiChoice,
-  toLocalInputValue,
-} from '../../lib/time'
+import { DURASI_PANJANG, DURASI_PENDEK, HOUR, isDurasiPanjang, toLocalInputValue } from '../../lib/time'
 import Chip from '../ui/Chip'
 import OptionCard from '../ui/OptionCard'
 import StepHeader from './StepHeader'
 
 const MAX_AGE_HOURS = 24 * 120
 
-function keteranganWaktu(option, now) {
-  if (option.id === 'just_now') return '≤ 30 menit lalu'
-  return formatAgo(option.value, now)
-}
-
 const MODE_OPTIONS = [
-  { id: 'keterangan', label: 'Keterangan waktu' },
-  { id: 'jam', label: 'Berapa jam lalu' },
+  { id: 'pendek', label: 'Jangka pendek' },
+  { id: 'panjang', label: 'Jangka panjang' },
 ]
 
 function susunPilihan(mode, now) {
-  if (mode === 'jam') {
-    return DURASI_OPTIONS.map((option) => ({
-      id: option.id,
-      label: option.label,
-      sub: `dihitung ${formatDuration(option.jam)}`,
-      value: now - option.jam * HOUR,
-    }))
-  }
-  return getCookedTimeOptions(now).map((option) => ({ ...option, sub: keteranganWaktu(option, now) }))
+  let daftar = DURASI_PENDEK
+  if (mode === 'panjang') daftar = DURASI_PANJANG
+  return daftar.map((option) => ({
+    id: option.id,
+    label: option.label,
+    value: now - option.jam * HOUR,
+  }))
 }
 
 function cekWaktuPasti(ms, now) {
@@ -46,7 +31,7 @@ function cekWaktuPasti(ms, now) {
 function StepTime({ answers, update, advance, next, now }) {
   const [showCustom, setShowCustom] = useState(answers.cookedChoice === 'custom')
   const [error, setError] = useState('')
-  const [mode, setMode] = useState(isDurasiChoice(answers.cookedChoice) ? 'jam' : 'keterangan')
+  const [mode, setMode] = useState(isDurasiPanjang(answers.cookedChoice) ? 'panjang' : 'pendek')
   const timerLanjut = useRef(null)
   const options = susunPilihan(mode, now)
 
@@ -55,7 +40,7 @@ function StepTime({ answers, update, advance, next, now }) {
     setError('')
     setMode(modeBaru)
     const pilihan = answers.cookedChoice
-    if (pilihan && pilihan !== 'custom' && isDurasiChoice(pilihan) !== (modeBaru === 'jam')) {
+    if (pilihan && pilihan !== 'custom' && isDurasiPanjang(pilihan) !== (modeBaru === 'panjang')) {
       update({ cookedAt: null, cookedChoice: null })
     }
   }
@@ -123,7 +108,6 @@ function StepTime({ answers, update, advance, next, now }) {
         {options.map((option) => (
           <Chip
             key={option.id}
-            sub={option.sub}
             selected={answers.cookedChoice === option.id}
             onClick={() => {
               clearTimeout(timerLanjut.current)

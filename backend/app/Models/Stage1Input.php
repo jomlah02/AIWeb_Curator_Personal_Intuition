@@ -44,6 +44,17 @@ class Stage1Input extends Model
         return $this->tanggal_spesifik->format('Y-m-d');
     }
 
+    public function rentangWaktu(): ?string
+    {
+        foreach (config('cupi.pilihan_waktu') as $pilihan) {
+            if ($pilihan['menit'] === $this->waktu_menit) {
+                return $pilihan['teks'];
+            }
+        }
+
+        return null;
+    }
+
     public function sesi(): BelongsTo
     {
         return $this->belongsTo(ChatSesi::class, 'chat_sesi_id');

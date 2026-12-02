@@ -150,6 +150,7 @@ class AiService
             'nama_makanan_dari_pengguna' => $input->nama_makanan,
             'riwayat_simpan' => $this->teksRiwayat($input),
             'lama_disimpan_menit' => $input->waktu_menit,
+            'lama_disimpan_rentang' => $input->rentangWaktu(),
             'tempat_simpan' => $input->tempat_simpan,
             'suhu_simpan' => $input->suhu,
             'tanggal_spesifik' => $input->tanggalSpesifikTeks(),
@@ -169,6 +170,7 @@ class AiService
             'Kamu adalah asisten AIWeb-CuPI yang membantu memperkirakan kondisi makanan dari foto dan data pengguna. Kamu bukan pendeteksi patogen.',
             'Kembalikan JSON sesuai skema. Ikuti aturan berikut:',
             $aturanFoto,
+            $this->aturanRentang(),
             '2. nama_makanan adalah nama hidangan dalam bahasa Indonesia. Jika pengguna menulis nama makanan, gunakan nama itu sebagai petunjuk utama.',
             '3. Tugas utamamu: tentukan sendiri makanan apa ini, lalu pecah menjadi komponen. Satu komponen adalah satu BAHAN UTAMA yang terlihat, bersama kondisi dan cara masaknya. komponen[].nama berisi bahan utamanya, komponen[].kondisi berisi kondisinya, dan komponen[].teknik berisi cara masaknya.',
             '   Contoh: foto hanya berisi ayam bakar, jadi komponennya satu saja: nama=ayam, kondisi=berminyak, teknik=bakar. Foto nasi campur berisi nasi, ayam goreng, dan telur rebus, jadi komponennya tiga: (nasi, basah, kukus), (ayam, berminyak, goreng), (telur, basah, rebus). Nastar adalah (kue, kering, panggang). Bumbu tabur atau hiasan kecil tidak dihitung sebagai komponen.',
@@ -247,6 +249,7 @@ class AiService
             'Estimasi menjawab pertanyaan "apakah makanan ini basi atau tidak layak dimakan". Estimasi dari sistem adalah "'.$konteks['estimasi_backend'].'". saran_estimasi hanya boleh sama atau lebih hati-hati.',
             'Urutan dari paling hati-hati: tidak_layak_dimakan, perlu_waspada, tidak_ditemukan_tanda_basi.',
             'Risiko patogen (risiko_patogen_terlewati dan cek_patogen) adalah pengingat terpisah. Jangan memakainya untuk mengubah saran_estimasi, tetapi boleh disebut di ringkasan dan risiko_umum. Saat membahas lama simpan atau sisa waktu, pakai masa simpan (cek_masa_simpan), bukan batas patogen.',
+            $this->aturanRentang(),
             'Kembalikan JSON sesuai skema. Ikuti aturan berikut:',
             '1. ringkasan berisi 2 sampai 3 kalimat.',
             '2. perbandingan_ai_curator membandingkan pengamatan foto dengan jawaban pengguna.',
@@ -284,7 +287,12 @@ class AiService
             $suhu = $namaSuhu[$input->suhu];
         }
 
-        $teks = 'Disimpan '.$this->teksLama((int) $input->waktu_menit).' '.$suhu.', wadah '.$input->tempat_simpan.'.';
+        $lama = $input->rentangWaktu();
+        if ($lama === null) {
+            $lama = $this->teksLama((int) $input->waktu_menit);
+        }
+
+        $teks = 'Disimpan '.$lama.' '.$suhu.', wadah '.$input->tempat_simpan.'.';
 
         if (! empty($input->tempat_detail)) {
             $teks = $teks.' Tempat: '.$input->tempat_detail.'.';
@@ -297,6 +305,11 @@ class AiService
         }
 
         return $teks;
+    }
+
+    private function aturanRentang(): string
+    {
+        return 'Jika lama_disimpan_rentang terisi, lama simpan hanya perkiraan rentang dari pengguna. Saat menulis lama simpan, tulis rentangnya, misalnya "telah disimpan selama antara 1 hingga 2 minggu", jangan tulis lama_disimpan_menit sebagai angka pasti. lama_disimpan_menit adalah batas paling lama dari rentang itu dan hanya dipakai untuk menghitung.';
     }
 
     private function teksLama(int $menit): string

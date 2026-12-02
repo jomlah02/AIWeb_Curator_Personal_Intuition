@@ -79,7 +79,8 @@ class SesiController extends Controller
         $data = $request->validate([
             'foto' => ['nullable', 'required_without:nama_makanan', 'file', 'mimes:jpg,jpeg,png,webp', 'max:'.config('cupi.maks_ukuran_foto_kb')],
             'nama_makanan' => ['nullable', 'required_without:foto', 'string', 'min:2', 'max:100'],
-            'waktu_menit' => ['required', 'integer', 'min:1', 'max:525600'],
+            'waktu_pilihan' => ['nullable', 'in:'.implode(',', array_keys(config('cupi.pilihan_waktu')))],
+            'waktu_menit' => ['required_without:waktu_pilihan', 'nullable', 'integer', 'min:1', 'max:525600'],
             'tempat_simpan' => ['required', 'in:terbuka,tertutup'],
             'suhu' => ['required', 'in:freezer,dingin,ruang,panas'],
             'setuju_kirim_foto_ke_ai' => ['exclude_without:foto', 'accepted'],
@@ -98,6 +99,10 @@ class SesiController extends Controller
             'foto.max' => 'Ukuran foto maksimal 5 MB.',
             'setuju_kirim_foto_ke_ai.accepted' => 'Kamu perlu menyetujui foto dikirim ke sistem untuk dianalisis.',
         ]);
+
+        if (isset($data['waktu_pilihan'])) {
+            $data['waktu_menit'] = config('cupi.pilihan_waktu')[$data['waktu_pilihan']]['menit'];
+        }
 
         $suhu = $data['suhu'];
         $detail = null;

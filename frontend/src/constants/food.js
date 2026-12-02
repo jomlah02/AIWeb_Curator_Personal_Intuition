@@ -23,10 +23,12 @@ export const TEMPAT_OPTIONS = [
 ]
 
 export const PRE_ROOM_OPTIONS = [
-  { id: 'under2', label: 'Kurang dari 2 jam' },
-  { id: '2to4', label: '2–4 jam' },
-  { id: 'over4', label: 'Lebih dari 4 jam' },
-  { id: 'unknown', label: 'Tidak tahu' },
+  { id: 'langsung', label: 'Kurang dari 30 menit', rentang: 'kurang dari 30 menit' },
+  { id: 'under1', label: '30 menit – 1 jam', rentang: 'antara 30 menit hingga 1 jam' },
+  { id: '1to2', label: '1–2 jam', rentang: 'antara 1 hingga 2 jam' },
+  { id: '2to4', label: '2–4 jam', rentang: 'antara 2 hingga 4 jam' },
+  { id: 'over4', label: 'Lebih dari 4 jam', rentang: 'lebih dari 4 jam' },
+  { id: 'unknown', label: 'Tidak tahu', rentang: 'yang tidak diketahui lamanya' },
 ]
 
 export const INDERA_LABELS = {

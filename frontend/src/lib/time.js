@@ -48,49 +48,15 @@ export function formatAgo(ms, now) {
   return `${formatDuration(hours)} lalu`
 }
 
-export const COOKED_TIME_LABELS = {
-  just_now: 'Baru saja',
-  today_morning: 'Tadi pagi',
-  today_noon: 'Tadi siang',
-  today_evening: 'Tadi sore',
-  yesterday_noon: 'Kemarin siang',
-  yesterday_evening: 'Kemarin malam',
-  two_days: '2 hari lalu',
-  custom: 'Tahu jam pastinya',
-}
-
-export function getCookedTimeOptions(now) {
-  const today = startOfDay(now)
-
-  function jam(hariKe, pukul) {
-    return today + hariKe * DAY + pukul * HOUR
-  }
-
-  const options = [
-    { id: 'just_now', label: COOKED_TIME_LABELS.just_now, value: now - 0.5 * HOUR },
-    { id: 'today_morning', label: COOKED_TIME_LABELS.today_morning, value: jam(0, 7) },
-    { id: 'today_noon', label: COOKED_TIME_LABELS.today_noon, value: jam(0, 12) },
-    { id: 'today_evening', label: COOKED_TIME_LABELS.today_evening, value: jam(0, 17) },
-    { id: 'yesterday_noon', label: COOKED_TIME_LABELS.yesterday_noon, value: jam(-1, 12) },
-    { id: 'yesterday_evening', label: COOKED_TIME_LABELS.yesterday_evening, value: jam(-1, 19) },
-    { id: 'two_days', label: COOKED_TIME_LABELS.two_days, value: jam(-2, 12) },
-  ]
-
-  const hasil = []
-  for (const option of options) {
-    if (option.id === 'just_now' || option.value < now - HOUR) {
-      hasil.push(option)
-    }
-  }
-  return hasil
-}
-
-export const DURASI_OPTIONS = [
+export const DURASI_PENDEK = [
   { id: 'dur_1j', label: '≤ 1 jam', jam: 1 },
   { id: 'dur_3j', label: '1–3 jam', jam: 3 },
   { id: 'dur_6j', label: '3–6 jam', jam: 6 },
   { id: 'dur_12j', label: '6–12 jam', jam: 12 },
   { id: 'dur_1h', label: '12–24 jam', jam: 24 },
+]
+
+export const DURASI_PANJANG = [
   { id: 'dur_3h', label: '1–3 hari', jam: 3 * 24 },
   { id: 'dur_7h', label: '3–7 hari', jam: 7 * 24 },
   { id: 'dur_2m', label: '1–2 minggu', jam: 14 * 24 },
@@ -98,8 +64,22 @@ export const DURASI_OPTIONS = [
   { id: 'dur_1b', label: '≥ 1 bulan', jam: 30 * 24 },
 ]
 
-export function isDurasiChoice(id) {
-  return typeof id === 'string' && id.startsWith('dur_')
+export function getDurasi(id) {
+  for (const option of [...DURASI_PENDEK, ...DURASI_PANJANG]) {
+    if (option.id === id) return option
+  }
+  return null
+}
+
+export function getDurasiDariMenit(menit) {
+  for (const option of [...DURASI_PENDEK, ...DURASI_PANJANG]) {
+    if (option.jam * 60 === menit) return option
+  }
+  return null
+}
+
+export function isDurasiPanjang(id) {
+  return DURASI_PANJANG.some((option) => option.id === id)
 }
 
 export function menitSejak(ms, now) {

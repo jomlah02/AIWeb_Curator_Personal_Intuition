@@ -2,7 +2,7 @@ import { Box, Button, Flex, Heading, Link, Stack, Text, VStack } from '@chakra-u
 import { CEK_PATOGEN_LABELS, HASIL_CEK_LABELS, INDERA_LABELS, getSuhu, getTempat, labelOpsi } from '../../constants/food'
 import { getEstimasi } from '../../constants/status'
 import { batasKomponen, batasWaktu } from '../../lib/hasil'
-import { formatMenit, formatMoment, formatTimeLeft } from '../../lib/time'
+import { formatMenit, formatMoment, formatTimeLeft, getDurasiDariMenit } from '../../lib/time'
 import Disclaimer from '../ui/Disclaimer'
 import Label from '../ui/Label'
 import LabelRows from '../ui/LabelRows'
@@ -30,12 +30,18 @@ function SisaKomponen({ hasil, menit, now, awalan }) {
   )
 }
 
+function teksLama(input) {
+  const durasi = getDurasiDariMenit(input.waktu_menit)
+  if (durasi) return durasi.label
+  return formatMenit(input.waktu_menit)
+}
+
 function barisLabel(hasil, now) {
   const suhu = getSuhu(hasil.input.suhu)
   const tempat = getTempat(hasil.input.tempat_simpan)
   const baris = [
     ['Simpan', `${suhu ? suhu.label : hasil.input.suhu}, ${tempat ? tempat.label.toLowerCase() : ''}`],
-    ['Lama', formatMenit(hasil.input.waktu_menit)],
+    ['Lama', teksLama(hasil.input)],
     ['Sisa', teksSisa(hasil, now)],
     ['Dicek', formatMoment(new Date(hasil.dinilai_pada).getTime(), now)],
   ]
