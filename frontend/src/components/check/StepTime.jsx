@@ -34,6 +34,7 @@ function StepTime({ answers, update, advance, next, now }) {
   const [mode, setMode] = useState(isDurasiPanjang(answers.cookedChoice) ? 'panjang' : 'pendek')
   const timerLanjut = useRef(null)
   const options = susunPilihan(mode, now)
+  const modeLain = MODE_OPTIONS.find((option) => option.id !== mode)
 
   const gantiMode = (modeBaru) => {
     if (modeBaru === mode) return
@@ -93,17 +94,6 @@ function StepTime({ answers, update, advance, next, now }) {
         subtitle="Kira-kira saja. Kalau tidak tahu pasti, pilih perkiraan yang paling lama."
       />
 
-      <Text textStyle="mono" color="fg.muted" mb={2}>
-        Pilih berdasarkan
-      </Text>
-      <SimpleGrid columns={2} spacing={2} mb={5}>
-        {MODE_OPTIONS.map((option) => (
-          <Chip key={option.id} selected={mode === option.id} onClick={() => gantiMode(option.id)} py={2.5}>
-            {option.label}
-          </Chip>
-        ))}
-      </SimpleGrid>
-
       <SimpleGrid columns={2} spacing={2}>
         {options.map((option) => (
           <Chip
@@ -120,6 +110,16 @@ function StepTime({ answers, update, advance, next, now }) {
             {option.label}
           </Chip>
         ))}
+        <Chip
+          py={3}
+          borderStyle="dashed"
+          color="fg.muted"
+          textAlign={mode === 'pendek' ? 'right' : 'left'}
+          onClick={() => gantiMode(modeLain.id)}
+          aria-label={`Ganti ke pilihan ${modeLain.label.toLowerCase()}`}
+        >
+          {mode === 'pendek' ? 'Lebih lama →' : '← Lebih baru'}
+        </Chip>
       </SimpleGrid>
 
       <VStack align="stretch" spacing={2} mt={5}>
